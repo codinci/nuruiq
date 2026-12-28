@@ -4,11 +4,11 @@
 
 An open-source platform that turns documents into searchable, structured data in which every figure can be traced to its source. Environmental intelligence is the first domain; the core is not specific to it.
 
-**Status: M1 complete.** The Drupal CMS works: content model, editorial workflow, roles, access control and a reproducible Docker environment. Ingestion, extraction, search, the web portal and AI features are designed but not built. See [PLAN.md](PLAN.md).
+**Status: M2 in progress.** The Drupal CMS works. A CSV file published there is sent to the engine and stored as text with a known source. DOCX and PDF, indicators, search, the web portal and AI features are designed but not built. See [PLAN.md](PLAN.md).
 
 ## Run it
 
-Needs Docker with about 1 GB of free memory, and a POSIX shell (Git Bash on Windows).
+Needs Docker with about 1.5 GB of free memory, and a POSIX shell (Git Bash on Windows).
 
 ```sh
 cd data-intelligence-infrastructure
@@ -21,6 +21,7 @@ Open <http://localhost:8090/user/login>. The user is `admin`; the password is `D
 ```sh
 sh tests/smoke.sh                                # HTTP checks on the running stack
 docker run --rm nuruiq/cms:dev phpunit           # isolated tests, no stack needed
+sh ../data-intelligence-engine/scripts/test.sh   # the same for the engine
 ```
 
 ## Services
@@ -30,8 +31,8 @@ Each is an independent repository, checked out inside this directory ([why](docs
 | Repository | Owns | State |
 |---|---|---|
 | `data-intelligence-cms` | Documents, editorial workflow, users, access decisions | Working |
-| `data-intelligence-infrastructure` | Compose stack, proxy, cross-service tests | Working for the CMS |
-| `data-intelligence-engine` | Extraction, indicators, search index, AI | M2 |
+| `data-intelligence-infrastructure` | Compose stack, proxy, cross-service tests | Working for the CMS and engine |
+| `data-intelligence-engine` | Extraction, indicators, search index, AI | CSV works |
 | `data-intelligence-web` | Public portal | M4 |
 
 ## Documentation
@@ -43,4 +44,4 @@ Each is an independent repository, checked out inside this directory ([why](docs
 
 ## Licence
 
-[MIT](LICENSE). Drupal, which the CMS runs on, is GPL-2.0-or-later and is not included in these repositories.
+[MIT](LICENSE). Drupal, which the CMS runs on, is GPL-2.0-or-later and is not included in these repositories. If you distribute the two together, for example as an image, the GPL applies to the combination.

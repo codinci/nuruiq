@@ -8,9 +8,9 @@ Small vertical slices, each usable and tested. Configuration and contracts chang
 
 | Layer | Question it answers | Now | Later |
 |---|---|---|---|
-| Static | Is it well-formed and typed? | PHPCS (Drupal, DrupalPractice), PHPStan level 6, actionlint | Ruff, mypy, ESLint, tsc |
-| Isolated | Do our rules hold? | PHPUnit kernel tests on SQLite, loading the **exported** configuration | pytest, Vitest |
-| Contract | Do two services agree? | | Shared JSON Schema fixtures, checked on both sides (M2) |
+| Static | Is it well-formed and typed? | PHPCS (Drupal, DrupalPractice), PHPStan level 6, Ruff, mypy strict, actionlint | ESLint, tsc |
+| Isolated | Do our rules hold? | PHPUnit kernel tests on SQLite, loading the **exported** configuration; pytest with a real PostgreSQL and Redis | Vitest |
+| Contract | Do two services agree? | One signature vector, tested on both sides; the smoke test sends real documents | Shared examples of metadata |
 | System | Does the assembled product work? | `tests/smoke.sh`: through the proxy, on a stack installed from nothing | Playwright, with accessibility checks (M4) |
 | Quality | Are extraction and answers right? | | Labelled sets: precision, recall, citation correctness (M3, M5) |
 | Load | Does it hold up? | | k6 (M7) |
@@ -33,6 +33,7 @@ The system layer is not optional. All 35 kernel tests passed while restricted do
 docker run --rm nuruiq/cms:dev phpcs
 docker run --rm nuruiq/cms:dev phpstan analyse --no-progress --memory-limit=1G
 docker run --rm nuruiq/cms:dev phpunit
+sh data-intelligence-engine/scripts/test.sh
 sh data-intelligence-infrastructure/tests/smoke.sh
 ```
 

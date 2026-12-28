@@ -44,8 +44,6 @@ Run on 2026-12-28 on the final code.
 
 ### Known limitations
 
-- An editor can alter the text in the step from Approved to Published ([threat model](threat-model.md#accepted-for-now)).
-- Processing status always reads `not_submitted`; nothing sends documents until M2.
 - Countries are not linked to regions.
 - `field_key` is not enforced as unique or immutable in the form.
 - `docker compose exec` skips the entrypoint, so `dr` there does not see secrets given as `_FILE`. This does not affect development, which uses plain variables.
@@ -61,6 +59,60 @@ Run on 2026-12-28 on the final code.
 6. In a private window, open the report and the file link. Both are refused.
 7. As the editor, create a new draft with access level Public and take it through review again. The private window now shows it.
 
+### Closed after M1
+
+An editor could alter the text while publishing it, and a reviewer could approve a version other than the one on their screen. Both are now refused ([threat model](threat-model.md#controls-in-place)). The first version of the fix also blocked every honest publication, because a browser turns missing values into empty ones; only submitting the real form showed it.
+
+## M2 Document ingestion: first slice done, 2026-12-28
+
+A CSV published in the CMS is sent in a signed request, stored, extracted by a worker, and reported back as `completed` or `failed`.
+
+### Implemented
+
+- **Engine** (`data-intelligence-engine`): signed registration and status, PostgreSQL schema with migrations, content-addressed files, Celery worker with leases, retries and a sweeper for lost jobs, CSV extraction with row references, JSON logs with a correlation ID.
+- **CMS** (`nuruiq_ingestion`): transactional outbox, signed client, dispatcher with backoff, commands `nuruiq:ingest` and `nuruiq:ingest:retry`.
+- **Infrastructure**: `engine` profile with six services on two internal networks; `init-env.sh` adds new variables to an existing `.env`.
+
+### Test results
+
+Run on 2026-12-28.
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, `alembic check`, downgrade | Pass |
+| Engine: pytest with a real PostgreSQL and Redis | 69 tests, pass, 4 s |
+| CMS: PHPCS, PHPStan level 6, `composer audit` | Pass, no advisories |
+| CMS: PHPUnit | 57 tests, 370 assertions, pass, 2 min 43 s |
+| Smoke test on a stack installed from empty volumes | 40 of 40 pass |
+| `dr config:status` after installation | No differences |
+| Drill: engine API stopped while publishing | Publishing works; completed 16 s after the engine returned |
+| Drill: worker stopped, Redis restarted and its queue lost | Both jobs announced again and completed. The 10-minute wait was shortened by editing the timestamps |
+| actionlint on the three workflows | Pass |
+
+**Not run:** CI on GitHub (no remote), load tests, files near the 50 MB limit through the whole stack, an upgrade of an installation from before M2.
+
+### Defects found while testing
+
+1. **The worker did not start in the production image.** The Redis transport needs the package `packaging`, which only `celery[redis]` declares. The test image had it by way of pytest, so all 69 tests passed. CI now imports the transport in the production image, and the worker has a health check.
+2. Reviewing the draft before the first run found four more: a long backlog would have been announced again every minute, a retryable failure could not be retried, a semicolon file with uneven rows was split at commas, and a NUL character in a title would have caused a server error. Each has a test.
+
+### Known limitations
+
+- **The engine is not told when a document is unpublished or deleted.** It keeps the text. Nothing reads from the engine yet ([threat model](threat-model.md#accepted-for-now)).
+- PDF and DOCX end as `failed` with `unsupported_format`.
+- Every new published revision is processed again, even if the file is the same.
+- Files of refused requests stay in the engine's storage. Only the CMS can cause this.
+- Editors see the status but not the reason for a failure; the reason is in Drupal's log. The dashboard will show it.
+- Encodings other than UTF-8, UTF-16 and Windows-1252 are read as Windows-1252, with the warning `encoding_guessed`.
+
+### Verify by hand
+
+1. Start the stack as in the [README](../README.md) and sign in as `admin`.
+2. Add a Dataset with a small CSV file and save it as Editorial Review. Edit it to Approved, then to Published. As `admin` you may take every step, but not skip one.
+3. Run `docker compose logs -f cms-worker engine-worker` and watch it pass through.
+4. Read the text: `docker compose exec postgres psql -U engine -d engine -c "select row_start, row_end, content from section"`.
+5. Rename a PDF to `.csv` and publish it. It ends as `failed`, and `/admin/reports/dblog` says `content_mismatch`.
+
 ### Outstanding
 
-The decisions listed in [PLAN.md](../PLAN.md#decisions-needed-from-you), then M2.
+Unpublishing and deletion first, then DOCX, PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)).

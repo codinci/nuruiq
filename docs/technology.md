@@ -11,6 +11,13 @@ Checked on 2026-12-28 against Packagist, PyPI, npm and Docker Hub. Versions for 
 | Drush | 15.0.1 | GPL-2.0+ | Adds commands to core's `dr`; the `drush` command itself is gone |
 | MariaDB | 11.8.10 (LTS) | GPL-2.0 | Drupal 12 needs [10.11 or later](https://www.drupal.org/about/core/blog/announcing-drupal-1200-platform-requirements) |
 | Nginx | 1.30.9 | BSD-2-Clause | Stable branch |
+| Python | 3.13.18 | PSF-2.0 | Supported by every package used |
+| FastAPI, Uvicorn, Pydantic | 0.169.1, 0.58, 2.14.4 | MIT, BSD, MIT | FastAPI is still 0.x, so it is pinned to the minor version |
+| Celery, redis-py | 5.7.0, 8.2.1 | BSD, MIT | |
+| SQLAlchemy, Alembic, psycopg | 2.1.10, 1.20.1, 3.3 | MIT, MIT, LGPL-3.0 | psycopg is used unmodified as a library, which the LGPL permits for MIT code |
+| PostgreSQL | 18.7 | PostgreSQL | |
+| Redis | 8.6.8 | RSALv2, SSPLv1 or AGPLv3 | Fine as an unmodified service. Valkey (BSD) is a compatible replacement if AGPL is a problem for adopters |
+| pytest, Ruff, mypy, uv | see `uv.lock` | MIT, MIT, MIT, MIT or Apache-2.0 | Not in the production image, except uv |
 | PHPUnit, PHPStan, Coder | from `drupal/core-dev` | BSD, MIT, GPL | Development image only |
 
 No contributed Drupal modules are installed.
@@ -19,12 +26,6 @@ No contributed Drupal modules are installed.
 
 | Component | Version seen | Licence | Assessment |
 |---|---|---|---|
-| Python | 3.13 image | PSF | FastAPI and SQLAlchemy need 3.11 or later. Use a container, not the host's Python |
-| FastAPI, Celery | 0.169.1, 5.7.0 | MIT, BSD | Good. FastAPI is still 0.x, so pin it |
-| SQLAlchemy, Alembic, Pytest | 2.1.10, 1.20.1, 9.2.0 | MIT | Good |
-| Pydantic | not checked: the lookup failed | MIT | Check in M2 |
-| PostgreSQL | 18.7 | PostgreSQL | Good |
-| Redis | 8.x | RSALv2, SSPLv1 or AGPLv3 | Fine as an unmodified service. Valkey (BSD) is a compatible replacement if AGPL is a problem for adopters |
 | pypdf, pdfplumber, python-docx | 7.4.2, 0.11.11, 1.2.0 | BSD, MIT, MIT | Preferred for extraction |
 | **PyMuPDF** | 2.3 | **AGPL or commercial** | Avoid: it would put its terms on the whole engine |
 | OpenSearch | 3.10.1 | Apache-2.0 | Good, but the largest consumer of memory |

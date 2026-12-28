@@ -12,17 +12,22 @@ Anonymous callers see published public content. `processing_status` appears only
 
 The proxy sets `X-Correlation-ID` on every response and passes it to the CMS. A value sent by a client is replaced.
 
-## Draft for M2: CMS to engine
+## CMS to engine
 
-Under `/v1`. Breaking changes get a new prefix.
+Under `/v1`. Breaking changes get a new prefix. Only the CMS worker can reach the engine; the proxy does not expose it. `GET /health` needs no signature.
 
 | Endpoint | Purpose | Success |
 |---|---|---|
 | `POST /v1/documents` | Register a published revision. Multipart: `metadata` (JSON) and `file` | `202` with `job_id`; `200` with the existing job if already known |
+| `GET /v1/documents/{uuid}/status` | State of the newest revision | `200`; `404` if never registered |
+
+**Not implemented yet** (next in M2). Until then the engine is not told about unpublishing or deletion, and no other service may read from it.
+
+| Endpoint | Purpose | Success |
+|---|---|---|
 | `PATCH /v1/documents/{uuid}` | Change `access_level` or other metadata without reprocessing | `200` |
 | `DELETE /v1/documents/{uuid}` | Remove the document and all derived data. For unpublishing, archiving and deletion | `204`, also when unknown |
 | `POST /v1/documents/{uuid}/reprocess` | Run the latest version again | `202` |
-| `GET /v1/documents/{uuid}/status` | Latest job state | `200` |
 
 ```json
 {
@@ -42,9 +47,11 @@ Under `/v1`. Breaking changes get a new prefix.
 }
 ```
 
+The parts must be named `metadata` and `file`. The file may have 50 MiB. Its hash and size must match the metadata, or the answer is `422`. The extension of `file.name` selects the extractor.
+
 An unknown or missing `access_level` is stored as `restricted`. `source_url` is a citation; the engine never requests it.
 
-**Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content.
+**Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content. A known `revision_id` with a different file also gets `409`. If the last job of that revision failed with `retryable: true`, sending it again starts a new job and returns `202`.
 
 ### Request signing
 
@@ -52,15 +59,35 @@ An unknown or missing `access_level` is stored as `restricted`. `source_url` is 
 |---|---|
 | `X-Nuruiq-Key-Id` | Which secret was used; allows rotation without downtime |
 | `X-Nuruiq-Timestamp` | Unix seconds; rejected outside ±300 s |
-| `X-Nuruiq-Nonce` | 128 random bits; rejected if seen within the time window (Redis `SET NX EX 600`) |
-| `X-Nuruiq-Content-SHA256` | Hash of the exact body |
+| `X-Nuruiq-Nonce` | 128 random bits; rejected if seen within the time window (Redis `SET NX EX 660`). Without Redis the answer is `503` |
+| `X-Nuruiq-Content-SHA256` | Hash of the exact body; for an empty body, the hash of nothing |
 | `X-Nuruiq-Signature` | Hex HMAC-SHA256 of: method, path, key id, timestamp, nonce and content hash, joined by `\n` |
 
-Compare in constant time. Verify the signature before parsing the body. A retry uses a new nonce and timestamp.
+A query string is not covered, so requests with one are refused. Both repositories test against the same `signature_vector.json`.
+
+Compare in constant time. The engine verifies the signature before it reads the body. A retry uses a new nonce and timestamp.
 
 ### Status
 
 `queued`, `processing`, `needs_review`, `completed`, `failed`. The CMS adds `not_submitted` for documents it has never sent. `failed` carries a stable `error_code` and `retryable`, and never a stack trace.
+
+```json
+{
+  "job_id": "0b9e...", "document_uuid": "7f1c...", "revision_id": 42,
+  "status": "failed", "attempts": 1,
+  "error_code": "malformed_file", "error_detail": "Record 7, line 9: ...", "retryable": false,
+  "warnings": []
+}
+```
+
+| `error_code` | Meaning |
+|---|---|
+| `unsupported_format` | No extractor for this extension yet |
+| `content_mismatch` | The content is not what the extension says |
+| `malformed_file`, `empty_document`, `too_large` | The file cannot be used as it is |
+| `timeout`, `internal_error`, `worker_lost` | Retryable |
+
+`warnings` can hold `encoding_guessed`: the text was not valid Unicode and was read as Windows-1252.
 
 ### Errors
 

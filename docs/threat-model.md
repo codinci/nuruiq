@@ -17,6 +17,8 @@ First version, December 2026. Review it at each milestone.
 | Missing or unknown access level | Treated as restricted | PHPUnit |
 | File fetched by guessing its URL | Private storage outside the web root; Drupal checks access to the parent document | Smoke test |
 | Someone publishes their own unreviewed work | Submit, approve and publish belong to different roles | PHPUnit, for each role and state |
+| Text altered while it is published | Approving and publishing are refused if anything differs from the latest reviewed revision | PHPUnit; smoke test through the real edit form |
+| Reviewer approves something other than what they read | The approval form carries the revision it was opened with; an outdated one is refused | PHPUnit and smoke test |
 | Forged processing status | Read-only for everyone, administrators included | PHPUnit |
 | Data changed through the API | JSON:API is read-only | Smoke test: `405` |
 | Host header attack | Trusted host patterns | Smoke test: `400` |
@@ -25,14 +27,21 @@ First version, December 2026. Review it at each milestone.
 | Database reached from elsewhere | Internal network, no published port | Compose file |
 | Container escape | Unprivileged user, all capabilities dropped, no new privileges (CMS) | Compose file |
 | Secrets in Git | Generated `.env`, ignored; `_FILE` variables for production | `git check-ignore` |
+| Forged, altered or replayed ingestion request | HMAC over method, path, time, nonce and body hash, checked before the body is read; refuses everything if Redis is down | pytest, one case per tampered part; smoke test |
+| Stolen ingestion key | Only the CMS worker and the engine hold it; the web server does not, and cannot reach the engine | Smoke test |
+| SSRF through a document's URL | The engine never fetches a URL, and has no route out | Smoke test: no internet access |
+| Engine told that a restricted document is public | The rule that guards the page also fills the metadata; anything but `public` becomes `restricted` on both sides; a late old revision cannot restore its level | PHPUnit, pytest, smoke test |
+| Disguised or malformed CSV | Content is checked; strict parsing; limits on size, rows, columns, cell length and time; read-only container without capabilities | pytest |
 | Vulnerable PHP packages | `composer audit` in CI | No advisories on 2026-12-28 |
 
 ## Accepted for now
 
 | Gap | Risk | Planned |
 |---|---|---|
-| An editor can change the text while moving Approved to Published | The published text may differ from what the reviewer approved. The revision history shows it, but nothing prevents it | Before production: reject content changes in that transition |
-| Only the file extension is checked, not the content | A disguised file is stored, though never executed or served without an access check | M2, with parsing |
+| **The engine is not told when a document is unpublished or deleted** | It keeps the text. Nothing can read that text today except someone with access to the engine's database | Next in M2, and before anything reads from the engine |
+| The CMS checks only the file extension | A disguised file is stored, though never executed or served without an access check. The engine rejects a disguised CSV | M2, with DOCX and PDF |
+| Traffic between the CMS worker and the engine is not encrypted | Someone inside that network could read documents, though not alter them | Before the two run on different machines |
+| Python packages are locked with hashes but not scanned for advisories | A known flaw could go unnoticed | M7, with image scanning |
 | No malware scan | Staff could download an infected file | M2: decide on ClamAV, which needs about 1 GB of memory |
 | HTTP only | Fine on localhost, unacceptable elsewhere | Before any deployment |
 | No Content-Security-Policy | Less protection against script injection | M7 |
@@ -44,8 +53,6 @@ First version, December 2026. Review it at each milestone.
 
 | Threat | Design |
 |---|---|
-| Forged or replayed ingestion requests | HMAC signature, timestamp, nonce ([contract](api-contracts.md#request-signing)) |
-| SSRF through a document's URL | The engine never fetches URLs from documents or metadata |
 | Hostile PDF or DOCX: decompression bomb, external XML entities, endless parsing | Separate worker with no internet access, time, memory and page limits, safe XML parsing |
 | Formulas in exported CSV | Escape cells that start with `=`, `+`, `-` or `@` |
 | Prompt injection in a document | Document text is data in a delimited block. The model has no tools and no secrets. Output must match a schema, and cited passages must exist. Assume injection will sometimes succeed, and limit what it can achieve |

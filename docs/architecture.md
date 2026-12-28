@@ -14,7 +14,7 @@ flowchart LR
   subgraph cmsdata[CMS data network, no internet]
     maria[(MariaDB)]
   end
-  subgraph engine[Engine network, M2]
+  subgraph engine[Engine network, no internet]
     api[FastAPI]
     redis[(Redis)]
     worker[Celery workers]
@@ -22,6 +22,7 @@ flowchart LR
     os[(OpenSearch<br/>M4)]
     llm[Ollama<br/>M5]
   end
+  sender[CMS worker]
   files[(Private files)]
   proxy --> cms
   cms --> maria
@@ -29,10 +30,12 @@ flowchart LR
   proxy -.-> web
   web -. JSON:API .-> cms
   web -. search, indicators, answers .-> api
-  cms -. signed document push, status poll .-> api
-  api -.-> redis -.-> worker
-  api -.-> pg
-  worker -.-> pg
+  sender --> maria
+  sender --> files
+  sender -- signed push, status poll --> api
+  api --> redis --> worker
+  api --> pg
+  worker --> pg
   worker -.-> os
   api -.-> os
   worker -.-> llm
@@ -58,19 +61,18 @@ flowchart LR
 sequenceDiagram
   participant E as Editor
   participant D as Drupal
-  participant Q as Drupal queue
+  participant Q as Outbox and CMS worker
   participant A as Engine API
   participant W as Worker
   E->>D: Publish
-  D->>Q: Enqueue (same transaction as the save)
+  D->>Q: Write to the outbox (same transaction as the save)
   D-->>E: Done, no waiting
   Q->>A: Signed push: metadata and file
   A->>A: Verify, checksum, deduplicate, register
   A-->>Q: 202 and job id
   A->>W: Task
-  W->>W: Extract, normalise, classify, find indicators, validate
-  W->>A: Persist; low confidence goes to review
-  W->>W: Index
+  W->>W: Extract text; from M3 also find and validate indicators
+  W->>W: Store the text; from M4 also index it
   Q->>A: Poll status
   A-->>Q: completed, needs_review or failed
 ```
@@ -79,7 +81,7 @@ sequenceDiagram
 
 **Poll, not callback.** For M2 the CMS asks for status. Trust then runs in one direction and a lost callback cannot leave a job stuck. Add callbacks if polling proves too slow.
 
-**At-least-once.** The queue and Celery can both deliver twice, so every step is idempotent, keyed on document UUID, revision and SHA-256.
+**At-least-once.** The outbox and Celery can both deliver twice, so every step is idempotent, keyed on document UUID, revision and SHA-256.
 
 ## Domain packs
 
@@ -97,7 +99,9 @@ A request without a scope gets public documents only. The portal will use only t
 
 | Failure | Effect |
 |---|---|
-| Engine down | Editing and publishing continue; documents wait in Drupal's queue |
+| Engine down | Editing and publishing continue; documents wait in the outbox |
+| Redis lost | Requests are refused, because replays could not be detected. Jobs are in PostgreSQL and are announced again within minutes |
+| Worker killed | Its lease expires and the job is announced again |
 | OpenSearch lost | Search is unavailable; rebuild from PostgreSQL |
 | Model unavailable | Deterministic extraction continues; AI answers report that they are unavailable |
 | CMS down | Already processed public data stays searchable |

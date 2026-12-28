@@ -34,12 +34,12 @@ The database does the filtering, so counts and pages are right. The price is pai
 ## Database and concurrency
 
 - `READ COMMITTED` instead of MariaDB's default `REPEATABLE READ`. The default takes gap locks, which cause deadlocks when requests write to neighbouring cache rows.
-- The status table is written with a merge ("insert, or update if present"). Two writers can still race, and the last one wins. M2 must refuse a status for an older revision.
+- The status table is written with a merge ("insert, or update if present"). Two writers can still race, and the last one wins. The [outbox](m2-ingestion.md#two-processes-one-row) prevents that for the pipeline.
 - The index on `(status, changed)` serves "failed, newest first": equality column first, then the sort column. Reversed, it could not serve that query.
 
 ## Performance trade-offs
 
-- Status in its own table costs one query per document that shows it. A list of 50 documents makes 50 queries. That is acceptable now; the M2 dashboard should read the table directly.
+- Status in its own table costs one query per document that shows it. A list of 50 documents makes 50 queries. That is acceptable now; the dashboard should read the table directly.
 - Grants make reading listings cheap and changing the rules expensive.
 - The tests build their site once per class (`#[ShareEnvironment]`) and take under two minutes. Built once per test, the same suite had not finished after eight minutes.
 
@@ -56,6 +56,6 @@ The database does the filtering, so counts and pages are right. The price is pai
 
 1. **See the bug.** Comment out the body of `modulesInstalled()`, run `docker compose down --volumes` and `up -d --build` (this deletes your local content), then the smoke test. Which checks fail, and why do the ones for unpublished documents still pass?
 2. **Add an access level** `embargoed`: restricted until a date, public after it. Grants are stored rows, so what makes them change when the date passes? Write the test first.
-3. **Close the known gap.** Write a validation constraint that rejects a title or file change in the transition from Approved to Published. Begin with a failing kernel test.
+3. **Compare what a form changes.** `ReviewedContentConstraintValidator` compares normalised values. Replace that with `hasAffectingChanges()`, rebuild, and run the kernel tests and the smoke test. What fails, and where? Find out what a browser changes in a form nobody touched.
 4. **Trace a request.** Follow `GET /jsonapi/node/dataset` until the grants are added to the SQL. Name the alter hook.
 5. **Change a permission.** Give reviewers `edit any dataset content` in the UI, export, and read the diff. Which tests fail? If none, which test is missing?

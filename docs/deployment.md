@@ -32,15 +32,38 @@ The development image is 1.5 GB on disk, the production image 1.2 GB.
 
 A first installation took 3 min 20 s on the busy development machine.
 
+## Document processing
+
+Compose starts it when `COMPOSE_PROFILES=engine`, the default in `.env.example`. Without it, published documents wait in the outbox and are sent once it runs.
+
+An installation from before M2 needs new variables and the new module:
+
+```sh
+sh scripts/init-env.sh                             # adds missing variables, changes none
+CMS_CONFIG_IMPORT=true docker compose up -d --build   # discards unexported configuration
+```
+
+| Task | Command |
+|---|---|
+| Follow the work | `docker compose logs -f cms-worker engine-worker` |
+| Retry failed documents | `docker compose exec cms dr nuruiq:ingest:retry` |
+| Send certain documents, also ones published before M2 | `docker compose exec cms dr nuruiq:ingest:retry 12 15` |
+| Find a document's request in all logs | Search for the `correlation_id` |
+
+**Rotate the key** without an interruption: give the engine both, `ENGINE_INGESTION_KEYS=cms:OLD,cms2:NEW`; switch the CMS worker to `cms2`; then remove the old one. The Compose file has a single key, so locally just change it and restart.
+
 ## Before a production deployment
 
 - Set `CMS_BUILD_TARGET=prod`, `APP_ENV=prod`, `CMS_CONFIG_IMPORT=true` and the real host in `DRUPAL_TRUSTED_HOSTS`.
 - Remove the bind mounts of `config/sync`, `modules/custom` and `scripts` in `compose.yaml`; the production image contains them.
 - Terminate TLS at the proxy and forward the original scheme.
-- Supply secrets as files, through `DB_PASSWORD_FILE`, `DRUPAL_HASH_SALT_FILE` and `DRUPAL_ADMIN_PASSWORD_FILE`.
+- Supply secrets as files, through `DB_PASSWORD_FILE`, `DRUPAL_HASH_SALT_FILE`, `DRUPAL_ADMIN_PASSWORD_FILE` and `INGESTION_SECRET_FILE`. The engine reads plain variables only.
 - Run cron from a scheduler and remove `automated_cron`, which runs during page requests.
+- Run `engine-worker` with `-B` in exactly one container. More workers must leave it out.
 - Close the gaps marked "before production" in the [threat model](threat-model.md#accepted-for-now).
 
 ## Backup
+
+Back up PostgreSQL too. The engine files can be sent again by the CMS. Redis needs no backup.
 
 Back up MariaDB and the `cms-private` volume at the same time; one without the other leaves broken references. Keep `DRUPAL_HASH_SALT`. This procedure has not been rehearsed (M7).

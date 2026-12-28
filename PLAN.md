@@ -6,7 +6,7 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 |---|---|---|
 | M0 Discovery and architecture | Done | |
 | M1 Infrastructure and Drupal | Done | M0 |
-| M2 Document ingestion | Next | M1 |
+| M2 Document ingestion | In progress | M1 |
 | M3 Data intelligence | | M2 |
 | M4 Search and frontend | | M3 |
 | M5 AI and RAG | | M4 |
@@ -25,16 +25,16 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 
 ## M2 Document ingestion
 
-Build one thin path first (a CSV from publication to stored text), then widen it.
+The thin path works: a CSV from publication to stored text. Next, in this order: 6, 5, 7, 8.
 
-1. Engine skeleton: FastAPI, PostgreSQL, Alembic, health check, CI.
-2. Signed `POST /v1/documents`: rejects a bad signature, a stale timestamp and a replayed nonce. The same revision and checksum twice creates one job.
-3. `nuruiq_ingestion` module: publishing enqueues, a queue worker sends. An engine outage never blocks or fails an editor's save.
-4. Celery and Redis: exponential backoff, time limits, and a visible final failure state.
-5. Extraction of CSV, then DOCX, then PDF, keeping page or section references.
-6. Updates, restriction, unpublishing and deletion reach the engine.
-7. Drupal dashboard: status, errors, retry and reprocess, by permission.
-8. File content is checked against its extension; oversized, encrypted and malformed files fail cleanly.
+1. [x] Engine skeleton: FastAPI, PostgreSQL, Alembic, health check, CI.
+2. [x] Signed `POST /v1/documents`: rejects a bad signature, a stale timestamp and a replayed nonce. The same revision and checksum twice creates one job.
+3. [x] `nuruiq_ingestion` module: publishing writes to an outbox, a worker sends. An engine outage never blocks or fails an editor's save.
+4. [x] Celery and Redis: exponential backoff, time limits, and a visible final failure state.
+5. [ ] Extraction of CSV (done), then DOCX, then PDF, keeping page or section references.
+6. [ ] Updates and restriction reach the engine (done, by publishing a revision). Unpublishing and deletion do too.
+7. [ ] Drupal dashboard: status, errors, retry and reprocess, by permission. (Retry exists as a command.)
+8. [ ] File content is checked against its extension (done for CSV); oversized, encrypted and malformed files fail cleanly.
 
 ## M3 Data intelligence
 

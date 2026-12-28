@@ -18,7 +18,7 @@ First version, December 2026. Review it at each milestone.
 | File fetched by guessing its URL | Private storage outside the web root; Drupal checks access to the parent document | Smoke test |
 | Someone publishes their own unreviewed work | Submit, approve and publish belong to different roles | PHPUnit, for each role and state |
 | Text altered while it is published | Approving and publishing are refused if anything differs from the latest reviewed revision | PHPUnit; smoke test through the real edit form |
-| Old revision put back online, with its old access level | Reverting makes a draft, which needs a review | PHPUnit and smoke test through the real form |
+| Old revision put back online, with its old access level: revert forms, bulk actions, cancelling an account | Checked when a node is saved, not per form. A save as approved or published must match the newest revision or what is online, otherwise it becomes a draft | PHPUnit for each way; smoke test through both revert forms |
 | Reviewer approves something other than what they read | The approval form carries the revision it was opened with; an outdated one is refused | PHPUnit and smoke test |
 | Forged processing status | Read-only for everyone, administrators included | PHPUnit |
 | Data changed through the API | JSON:API is read-only | Smoke test: `405` |

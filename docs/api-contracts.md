@@ -92,7 +92,7 @@ Compare in constant time. The engine verifies the signature before it reads the 
 | Warning | Meaning |
 |---|---|
 | `encoding_guessed` | The text was not valid Unicode and was read as Windows-1252 |
-| `delimiter_ambiguous` | The table can be read in more than one way, for example `1,50;2,50`. The status is `needs_review`, and the text must not be used until a person has decided |
+| `delimiter_ambiguous` | The table can be read in more than one way, for example `1,50;2,50`, or its first row has fewer fields than the others, as with a title above the table. The status is `needs_review`, and the text must not be used until a person has decided |
 
 ### Errors
 

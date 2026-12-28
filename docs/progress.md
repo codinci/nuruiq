@@ -75,15 +75,15 @@ A CSV published in the CMS is sent in a signed request, stored, extracted by a w
 
 ### Test results
 
-Run on 2026-12-28, after the review below, except the two drills, which ran before it.
+Run on 2026-12-28, after both reviews below, except the two drills, which ran before them.
 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, `alembic check`, downgrade | Pass |
-| Engine: pytest with a real PostgreSQL and Redis | 79 tests, pass, 3 s |
+| Engine: pytest with a real PostgreSQL and Redis | 88 tests, pass, 6 s |
 | CMS: PHPCS, PHPStan level 6, `composer audit` | Pass, no advisories |
-| CMS: PHPUnit | 63 tests, 389 assertions, pass, 4 min 30 s |
-| Smoke test on a stack installed from empty volumes | 42 of 42 pass |
+| CMS: PHPUnit | 71 tests, 432 assertions, pass, 4 min 39 s |
+| Smoke test on a stack installed from empty volumes | 46 of 46 pass |
 | `dr config:status` after installation | No differences |
 | Drill: engine API stopped while publishing | Publishing works; completed 16 s after the engine returned |
 | Drill: worker stopped, Redis restarted and its queue lost | Both jobs announced again and completed. The 10-minute wait was shortened by editing the timestamps |
@@ -112,6 +112,24 @@ An independent review read the whole slice and ran small experiments. It found n
 
 The reviewer could not run the revision form and said so. Checking it by hand showed **an eighth, and the most serious: an editor could revert to an old public revision and so put it online without a review, although the document had since been restricted.** Reverting saves without validation. It now makes a draft, tested in PHPUnit and through the real form.
 
+### Second review
+
+The same reviewer checked the fixes and found that some were too narrow. All were confirmed and fixed; both critical ones were first reproduced on the running stack.
+
+| Severity | Defect | Fix |
+|---|---|---|
+| Critical | The revert form for a translation still put an old public revision online | One rule on every save instead of one per form ([threat model](threat-model.md#controls-in-place)) |
+| Critical | The bulk action "Save content" did the same, even for a researcher | The same rule |
+| High | One uneven row could make commas win over semicolons without a warning, and so split decimal numbers | Detection redesigned; a first row that does not fit is a doubt |
+| High | An answer that arrived during a manual retry cancelled the retry | Writes are conditional on a token that changes every time |
+| Medium | Two simultaneous publications could leave the older one in the outbox | Insert first, then look again. No test: it needs two connections at the right moment |
+| Medium | The CMS accepted an answer about another document, or a state that the engine does not have | Ends as `invalid_response` |
+| Low | A quote in the text could cause a needless `needs_review` | The same redesign |
+
+Checking the new rule against other places in core that save old revisions found one more problem before it was committed: cancelling an account would have deleted its published documents. Re-saving what is online is therefore allowed.
+
+One test failed once and then passed 60 times in a row. The clock of Docker on this machine jumps, once backwards by a second within four minutes, so nothing was due yet. The tests now set the time themselves.
+
 ### Known limitations
 
 - **The engine is not told when a document is unpublished or deleted.** It keeps the text. Nothing reads from the engine yet ([threat model](threat-model.md#accepted-for-now)).
@@ -119,6 +137,8 @@ The reviewer could not run the revision form and said so. Checking it by hand sh
 - Every new published revision is processed again, even if the file is the same.
 - Files of refused requests stay in the engine's storage. Only the CMS can cause this.
 - Editors see the status but not the reason for a failure; the reason is in Drupal's log. The dashboard will show it.
+- The delimiter is chosen from the first 50 records. A table that becomes ambiguous further down is not noticed.
+- A decimal comma in a file that also separates with commas (`1,5,2,5`) cannot be recognised.
 - Encodings other than UTF-8, UTF-16 and Windows-1252 are read as Windows-1252, with the warning `encoding_guessed`.
 
 ### Verify by hand

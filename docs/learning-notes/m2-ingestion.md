@@ -35,7 +35,9 @@ One case remains. A worker pauses for ten minutes, its lease expires, another wo
 
 ## Two processes, one row
 
-The CMS worker asks about revision 7. Before the answer arrives, an editor publishes revision 8. Writing "completed" now would hide that 8 is waiting. `Outbox::advance()` therefore updates `WHERE nid = … AND vid = 7`, and writes the status only if a row matched, in one transaction. `Outbox::add()` needs the same care in the other direction: somebody who loaded revision 7 a moment ago must not replace 8. The row lock puts the editor's "queued" either wholly before or wholly after it. `testPublicationDuringRequest` publishes in the middle of a request.
+The CMS worker asks about revision 7. Before the answer arrives, an editor publishes revision 8. Writing "completed" now would hide that 8 is waiting. `Outbox::advance()` therefore updates only the row that the worker read, and writes the status only if a row matched, in one transaction. `Outbox::add()` needs the same care in the other direction: somebody who loaded revision 7 a moment ago must not replace 8. The row lock puts the editor's "queued" either wholly before or wholly after it. `testPublicationDuringRequest` publishes in the middle of a request.
+
+How do you recognise "the row that the worker read"? The first version compared the revision, and a review found the gap: when somebody asks for a retry in the middle of a request, the revision is still 7, so the old answer cancelled the retry. Now each write gives the row a new random *token*, and the worker's update names the token it read. This is optimistic locking. The general point: compare something that changes with *every* write, not something that usually changes.
 
 ## What the signature proves
 
@@ -52,11 +54,20 @@ Retry only what can change. A refused connection may work later; a malformed CSV
 
 Polling is different. Once the engine has the document, not reaching the engine says nothing about the document, so the CMS keeps asking and never marks it failed.
 
+## A rule belongs where the data is saved
+
+"Nothing goes online without a review" was first enforced in the edit form. Then the revert form turned out to skip validation, and got its own fix. Then a review found a second revert form and a bulk action with the same hole. Each fix was right, and the approach was wrong: a list of entrances is never complete.
+
+The rule now runs in `hook_node_presave`, which every save passes through. The form validation remains, but only to explain the problem to the person. Two lessons came with the move:
+
+- A central rule also meets the callers nobody had in mind. Cancelling an account saves all revisions of its author again, then deletes what the account still owns. A strict rule would have turned that into data loss. `testCancelledAccount` covers it.
+- Fail towards the safe state, and say so. The save becomes a draft with a message, instead of an exception in the middle of a bulk operation.
+
 ## CSV is not simple
 
 There is no declared encoding or delimiter. The engine tries UTF-8 first, because text in another encoding rarely happens to be valid UTF-8. Windows-1252 accepts almost anything, so success there proves little, and the job carries the warning `encoding_guessed`. In strict mode an unclosed quote is an error; in Python's default mode it would swallow the rest of the file into one cell without a word.
 
-The delimiter can be undecidable. `1,50;2,50` is two European decimal numbers, or the three fields `1`, `50;2` and `50`. Both split every row evenly. The first version took the reading with more columns and silently destroyed the numbers. Now such a job ends as `needs_review`, with the reading it used on record. When a program cannot know, it should say so.
+The delimiter can be undecidable. `1,50;2,50` is two European decimal numbers, or the three fields `1`, `50;2` and `50`. Both split every row evenly. The first version took the reading with more columns and silently destroyed the numbers. Now such a job ends as `needs_review`, with the reading it used on record. The same happens when the first row has fewer fields than the rest: it may be a title, or a header that shows that the wrong delimiter won. When a program cannot know, it should say so.
 
 ## Interview questions
 
@@ -65,7 +76,8 @@ The delimiter can be undecidable. `1,50;2,50` is two European decimal numbers, o
 3. A worker holds a lease and is paused by the operating system. What can go wrong, and what prevents it here?
 4. Where may nonces be stored, and what must that store guarantee after a crash?
 5. Which HTTP status codes are worth a retry?
-6. Why is the job committed before the Celery message is sent? What if it were the other way round?
+6. Validation runs in forms, and a hook runs on every save. What belongs in which?
+7. Why is the job committed before the Celery message is sent? What if it were the other way round?
 
 ## Exercises
 

@@ -11,6 +11,10 @@ An open-source platform that turns documents into searchable, structured data in
 Needs Docker with about 1 GB of free memory, and a POSIX shell (Git Bash on Windows).
 
 ```sh
+git clone https://github.com/codinci/nuruiq.git && cd nuruiq
+for service in cms engine infrastructure web; do
+  git clone https://github.com/codinci/data-intelligence-$service.git
+done
 cd data-intelligence-infrastructure
 sh scripts/init-env.sh          # writes .env with random secrets
 docker compose up -d --build    # the first start installs Drupal; allow several minutes
@@ -30,10 +34,10 @@ Each is an independent repository, checked out inside this directory ([why](docs
 
 | Repository | Owns | State |
 |---|---|---|
-| `data-intelligence-cms` | Documents, editorial workflow, users, access decisions | Working |
-| `data-intelligence-infrastructure` | Compose stack, proxy, cross-service tests | Working for the CMS and engine |
-| `data-intelligence-engine` | Extraction, indicators, search index, AI | CSV works |
-| `data-intelligence-web` | Public portal | M4 |
+| [`data-intelligence-cms`](https://github.com/codinci/data-intelligence-cms) | Documents, editorial workflow, users, access decisions | Working |
+| [`data-intelligence-infrastructure`](https://github.com/codinci/data-intelligence-infrastructure) | Compose stack, proxy, cross-service tests | Working for the CMS and engine |
+| [`data-intelligence-engine`](https://github.com/codinci/data-intelligence-engine) | Extraction, indicators, search index, AI | CSV works |
+| [`data-intelligence-web`](https://github.com/codinci/data-intelligence-web) | Public portal | M4 |
 
 ## Documentation
 

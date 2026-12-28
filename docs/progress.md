@@ -186,9 +186,9 @@ A document that is archived, unpublished, deleted, or loses its file is deleted 
 | Engine: Ruff, mypy strict, migrations up and down | Pass |
 | Engine: pytest | 111 tests, pass |
 | CMS: PHPCS, PHPStan level 6 | Pass |
-| CMS: PHPUnit | 85 tests, 515 assertions, pass |
-| Update of an installation with one published and two withdrawn documents | Pass. Before, the engine still had the text of all three; afterwards only the published one, also on disk |
-| Smoke test on a stack installed from empty volumes | 56 of 56 pass, twice |
+| CMS: PHPUnit | 86 tests, 517 assertions, pass |
+| Update of an installation with one published and two withdrawn documents, in the [documented order](deployment.md#document-processing) | Pass. Before, the engine still had the text of all three; afterwards only the published one, also on disk |
+| Smoke test on a stack installed from empty volumes | 56 of 56 pass |
 | Without the lock on files | `test_file_is_not_deleted_while_another_document_arrives` fails, as it should |
 
 The new smoke test failed once before that: it looked for the file between the commit and the deletion, which are milliseconds apart. It now waits for the confirmation, as the CMS does.
@@ -206,9 +206,19 @@ An independent review ran the engine tests and found six defects, all confirmed:
 | Medium | The test for two documents with the same file could pass without testing anything | It now forces the order of events |
 | Low | The smoke test deleted the markers of its documents | It leaves the removal to the CMS |
 
+A check of these fixes found five more, also confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | A withdrawal could still get lost during the update, if the old worker kept running | The update instructions stop it first. Nothing enforces this |
+| High | A worker that had been stuck for minutes could undo part of a newer withdrawal | Its repairs count only if the outbox row has not changed since |
+| Medium | An interrupted update of the CMS could not be repeated | It can now |
+| Medium | A smoke test that failed at one point left the worker stopped | It is started again in any case |
+| Low | The new test for shared files could still pass on a slow machine without testing anything | It waits until the database reports the lock |
+
 ### Known limitations
 
-- The update empties the engine and sends all published documents again, because the old outbox had already forgotten what was withdrawn. Update the engine before the CMS.
+- The update empties the engine and sends all published documents again, because the old outbox had already forgotten what was withdrawn. The order matters ([deployment](deployment.md#document-processing)).
 - A file that disappears from the disk, without being deleted in the CMS, is not taken as a withdrawal.
 - Deleting one old revision in the CMS does not remove it from the engine.
 - The marker, an ID and a number, stays for ever.

@@ -18,6 +18,7 @@ First version, December 2026. Review it at each milestone.
 | File fetched by guessing its URL | Private storage outside the web root; Drupal checks access to the parent document | Smoke test |
 | Someone publishes their own unreviewed work | Submit, approve and publish belong to different roles | PHPUnit, for each role and state |
 | Text altered while it is published | Approving and publishing are refused if anything differs from the latest reviewed revision | PHPUnit; smoke test through the real edit form |
+| Old revision put back online, with its old access level | Reverting makes a draft, which needs a review | PHPUnit and smoke test through the real form |
 | Reviewer approves something other than what they read | The approval form carries the revision it was opened with; an outdated one is refused | PHPUnit and smoke test |
 | Forged processing status | Read-only for everyone, administrators included | PHPUnit |
 | Data changed through the API | JSON:API is read-only | Smoke test: `405` |
@@ -27,11 +28,11 @@ First version, December 2026. Review it at each milestone.
 | Database reached from elsewhere | Internal network, no published port | Compose file |
 | Container escape | Unprivileged user, all capabilities dropped, no new privileges (CMS) | Compose file |
 | Secrets in Git | Generated `.env`, ignored; `_FILE` variables for production | `git check-ignore` |
-| Forged, altered or replayed ingestion request | HMAC over method, path, time, nonce and body hash, checked before the body is read; refuses everything if Redis is down | pytest, one case per tampered part; smoke test |
+| Forged, altered or replayed ingestion request | HMAC over method, path, time, nonce and body hash, checked before the body is read. Used nonces are in PostgreSQL, so restarting Redis or the engine forgets none | pytest, one case per tampered part; smoke test |
 | Stolen ingestion key | Only the CMS worker and the engine hold it; the web server does not, and cannot reach the engine | Smoke test |
 | SSRF through a document's URL | The engine never fetches a URL, and has no route out | Smoke test: no internet access |
 | Engine told that a restricted document is public | The rule that guards the page also fills the metadata; anything but `public` becomes `restricted` on both sides; a late old revision cannot restore its level | PHPUnit, pytest, smoke test |
-| Disguised or malformed CSV | Content is checked; strict parsing; limits on size, rows, columns, cell length and time; read-only container without capabilities | pytest |
+| Disguised or malformed CSV | Content is checked; strict parsing; limits on size, rows, columns, cell and record length, and time; read-only container without capabilities | pytest |
 | Vulnerable PHP packages | `composer audit` in CI | No advisories on 2026-12-28 |
 
 ## Accepted for now

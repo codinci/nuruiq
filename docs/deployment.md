@@ -9,7 +9,7 @@ Development machine on 2026-12-28: 16 GB RAM (about 1 GB free), 12 threads, GTX 
 | Part | Memory | Basis |
 |---|---|---|
 | CMS stack, idle | 0.32 GB (limits total 0.96 GB) | Measured |
-| PostgreSQL, Redis, API, one worker | about 1.3 GB | Estimate |
+| Engine profile, idle: PostgreSQL, Redis, API, engine worker, CMS worker | 0.30 GB (limits total 1.3 GB) | Measured |
 | OpenSearch, 512 MB heap | about 1.2 GB | Estimate |
 | Portal in development mode | about 0.8 GB | Estimate |
 | Prometheus, Grafana, tracing | about 0.7 GB | Estimate |

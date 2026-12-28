@@ -8,7 +8,7 @@ An open-source platform that turns documents into searchable, structured data in
 
 ## Run it
 
-Needs Docker with about 1.5 GB of free memory, and a POSIX shell (Git Bash on Windows).
+Needs Docker with about 1 GB of free memory, and a POSIX shell (Git Bash on Windows).
 
 ```sh
 cd data-intelligence-infrastructure

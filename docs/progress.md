@@ -75,15 +75,15 @@ A CSV published in the CMS is sent in a signed request, stored, extracted by a w
 
 ### Test results
 
-Run on 2026-12-28.
+Run on 2026-12-28, after the review below, except the two drills, which ran before it.
 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, `alembic check`, downgrade | Pass |
-| Engine: pytest with a real PostgreSQL and Redis | 69 tests, pass, 4 s |
+| Engine: pytest with a real PostgreSQL and Redis | 79 tests, pass, 3 s |
 | CMS: PHPCS, PHPStan level 6, `composer audit` | Pass, no advisories |
-| CMS: PHPUnit | 57 tests, 370 assertions, pass, 2 min 43 s |
-| Smoke test on a stack installed from empty volumes | 40 of 40 pass |
+| CMS: PHPUnit | 63 tests, 389 assertions, pass, 4 min 30 s |
+| Smoke test on a stack installed from empty volumes | 42 of 42 pass |
 | `dr config:status` after installation | No differences |
 | Drill: engine API stopped while publishing | Publishing works; completed 16 s after the engine returned |
 | Drill: worker stopped, Redis restarted and its queue lost | Both jobs announced again and completed. The 10-minute wait was shortened by editing the timestamps |
@@ -95,6 +95,22 @@ Run on 2026-12-28.
 
 1. **The worker did not start in the production image.** The Redis transport needs the package `packaging`, which only `celery[redis]` declares. The test image had it by way of pytest, so all 69 tests passed. CI now imports the transport in the production image, and the worker has a health check.
 2. Reviewing the draft before the first run found four more: a long backlog would have been announced again every minute, a retryable failure could not be retried, a semicolon file with uneven rows was split at commas, and a NUL character in a title would have caused a server error. Each has a test.
+
+### Review
+
+An independent review read the whole slice and ran small experiments. It found no critical defects, and these seven, all confirmed and fixed with tests:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | A manual retry could replace a newer publication in the outbox with an old one | Writes are conditional on the revision; a retry never names one; the worker repairs outdated rows |
+| High | Restarting Redis forgot used nonces, so a captured request could be replayed for up to ten minutes | Nonces are in PostgreSQL |
+| High | `1,50;2,50` was split at the commas without a warning, which destroys the numbers | Doubtful tables end as `needs_review`; the reading used is recorded |
+| Medium | The first record was copied into every section, so a small file could fill the database | Stored once; sections and records are limited in length |
+| Medium | Sending an old revision again got `200` instead of `409` | The revision is checked first |
+| Medium | A refusal while polling was retried for ever, unseen | Ends as `failed` |
+| Low | The smoke test skipped the engine if it had crashed | If `.env` asks for the engine, a stopped engine is a failure |
+
+The reviewer could not run the revision form and said so. Checking it by hand showed **an eighth, and the most serious: an editor could revert to an old public revision and so put it online without a review, although the document had since been restricted.** Reverting saves without validation. It now makes a draft, tested in PHPUnit and through the real form.
 
 ### Known limitations
 

@@ -35,14 +35,14 @@ One case remains. A worker pauses for ten minutes, its lease expires, another wo
 
 ## Two processes, one row
 
-The CMS worker asks about revision 7. Before the answer arrives, an editor publishes revision 8. Writing "completed" now would hide that 8 is waiting. `Outbox::advance()` therefore updates `WHERE nid = … AND vid = 7`, and writes the status only if a row matched, in one transaction. The row lock puts the editor's "queued" either wholly before or wholly after it. `testPublicationDuringRequest` publishes in the middle of a request.
+The CMS worker asks about revision 7. Before the answer arrives, an editor publishes revision 8. Writing "completed" now would hide that 8 is waiting. `Outbox::advance()` therefore updates `WHERE nid = … AND vid = 7`, and writes the status only if a row matched, in one transaction. `Outbox::add()` needs the same care in the other direction: somebody who loaded revision 7 a moment ago must not replace 8. The row lock puts the editor's "queued" either wholly before or wholly after it. `testPublicationDuringRequest` publishes in the middle of a request.
 
 ## What the signature proves
 
 HMAC proves that the sender knew the key and that the signed text is unchanged. It covers the method, path, time, nonce and the *hash* of the body.
 
 - Signing a hash lets the engine check the signature before it reads 50 MB from a stranger.
-- The timestamp limits how long a captured request is useful; the nonce limits it to once. The nonce must be remembered for longer than the timestamp is valid: 300 s back plus 300 s ahead, hence 660 s.
+- The timestamp limits how long a captured request is useful; the nonce limits it to once. The nonce must be remembered for longer than the timestamp is valid: 300 s back plus 300 s ahead, hence 660 s. It must also survive restarts. The first version kept nonces in Redis without persistence: it refused requests while Redis was down, but forgot every nonce when Redis came back. A review found that; no test had asked what happens *after* the outage.
 - `hmac.compare_digest` takes the same time wherever the first difference is. With `==`, response times could reveal a signature byte by byte.
 - It does not hide anything. That is the task of TLS.
 
@@ -56,18 +56,20 @@ Polling is different. Once the engine has the document, not reaching the engine 
 
 There is no declared encoding or delimiter. The engine tries UTF-8 first, because text in another encoding rarely happens to be valid UTF-8. Windows-1252 accepts almost anything, so success there proves little, and the job carries the warning `encoding_guessed`. In strict mode an unclosed quote is an error; in Python's default mode it would swallow the rest of the file into one cell without a word.
 
+The delimiter can be undecidable. `1,50;2,50` is two European decimal numbers, or the three fields `1`, `50;2` and `50`. Both split every row evenly. The first version took the reading with more columns and silently destroyed the numbers. Now such a job ends as `needs_review`, with the reading it used on record. When a program cannot know, it should say so.
+
 ## Interview questions
 
 1. Why is "exactly once" delivery between two systems not possible in general, and what do you build instead?
 2. What does an outbox cost compared with calling the other service directly?
 3. A worker holds a lease and is paused by the operating system. What can go wrong, and what prevents it here?
-4. Why does the engine refuse all requests when Redis is down, although it could still check signatures?
+4. Where may nonces be stored, and what must that store guarantee after a crash?
 5. Which HTTP status codes are worth a retry?
 6. Why is the job committed before the Celery message is sent? What if it were the other way round?
 
 ## Exercises
 
-1. **Lose a message.** Stop `redis`, publish a CSV, start it again. Which component refuses, and which retries? Follow the `correlation_id` through both logs.
+1. **Lose a message.** Stop `redis`, publish a CSV, start it again. Is the document accepted? Who notices the lost message, and when? Follow the `correlation_id` through both logs.
 2. **Kill a worker.** Add `time.sleep(100)` to `extract_csv`, rebuild, publish, and `docker compose kill engine-worker` in the middle. Start it again and watch `attempts` and `lease_until`. How long does recovery take, and which two settings decide that?
 3. **Break the fence.** Remove the `attempts` condition from `_finish()` and find the test that fails.
 4. **Implement `DELETE`.** The [contract](../api-contracts.md) has the endpoint. An unpublish can arrive while the document is being processed, and an old `POST` can arrive after the `DELETE`. Decide what must be remembered about a deleted document.

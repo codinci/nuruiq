@@ -100,7 +100,8 @@ A request without a scope gets public documents only. The portal will use only t
 | Failure | Effect |
 |---|---|
 | Engine down | Editing and publishing continue; documents wait in the outbox |
-| Redis lost | Requests are refused, because replays could not be detected. Jobs are in PostgreSQL and are announced again within minutes |
+| Redis lost | Documents are still accepted. Jobs are in PostgreSQL and are announced again within minutes |
+| PostgreSQL lost | The engine refuses everything, also because it could not detect replays; the CMS tries again |
 | Worker killed | Its lease expires and the job is announced again |
 | OpenSearch lost | Search is unavailable; rebuild from PostgreSQL |
 | Model unavailable | Deterministic extraction continues; AI answers report that they are unavailable |

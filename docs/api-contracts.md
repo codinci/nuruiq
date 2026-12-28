@@ -51,7 +51,7 @@ The parts must be named `metadata` and `file`. The file may have 50 MiB. Its has
 
 An unknown or missing `access_level` is stored as `restricted`. `source_url` is a citation; the engine never requests it.
 
-**Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content. A known `revision_id` with a different file also gets `409`. If the last job of that revision failed with `retryable: true`, sending it again starts a new job and returns `202`.
+**Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content. The newest `revision_id` with a different file also gets `409`. If the last job of the newest revision failed with `retryable: true`, sending it again starts a new job and returns `202`.
 
 ### Request signing
 
@@ -59,7 +59,7 @@ An unknown or missing `access_level` is stored as `restricted`. `source_url` is 
 |---|---|
 | `X-Nuruiq-Key-Id` | Which secret was used; allows rotation without downtime |
 | `X-Nuruiq-Timestamp` | Unix seconds; rejected outside ±300 s |
-| `X-Nuruiq-Nonce` | 128 random bits; rejected if seen within the time window (Redis `SET NX EX 660`). Without Redis the answer is `503` |
+| `X-Nuruiq-Nonce` | 128 random bits; each is accepted once. Kept in PostgreSQL for 660 s, longer than any timestamp is valid. Without the database the answer is `503` |
 | `X-Nuruiq-Content-SHA256` | Hash of the exact body; for an empty body, the hash of nothing |
 | `X-Nuruiq-Signature` | Hex HMAC-SHA256 of: method, path, key id, timestamp, nonce and content hash, joined by `\n` |
 
@@ -87,11 +87,16 @@ Compare in constant time. The engine verifies the signature before it reads the 
 | `malformed_file`, `empty_document`, `too_large` | The file cannot be used as it is |
 | `timeout`, `internal_error`, `worker_lost` | Retryable |
 
-`warnings` can hold `encoding_guessed`: the text was not valid Unicode and was read as Windows-1252.
+`warnings` can hold:
+
+| Warning | Meaning |
+|---|---|
+| `encoding_guessed` | The text was not valid Unicode and was read as Windows-1252 |
+| `delimiter_ambiguous` | The table can be read in more than one way, for example `1,50;2,50`. The status is `needs_review`, and the text must not be used until a person has decided |
 
 ### Errors
 
-RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` and `correlation_id`. The CMS retries `408`, `429`, `5xx` and network errors with exponential backoff and jitter. It does not retry other `4xx`.
+RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` and `correlation_id`. The CMS retries `408`, `429`, `5xx` and network errors with exponential backoff and jitter. It does not retry other `4xx`, neither when sending nor when polling, except that a `404` while polling makes it send the document again.
 
 ## Draft: events inside the engine
 

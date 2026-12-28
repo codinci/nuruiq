@@ -8,7 +8,7 @@
 | Private files | CMS | Original documents | Restore from backup, together with MariaDB |
 | PostgreSQL | Engine | Jobs, extracted text, observations, reviews, lineage | Restore; text and unreviewed observations can be recomputed, human reviews cannot |
 | Engine files | Engine | Working copies, named by SHA-256 | Publish again, or schedule a retry in the CMS |
-| Redis | Engine | Task queue, nonces | Nothing to do: the engine announces unfinished jobs again |
+| Redis | Engine | Task queue | Nothing to do: the engine announces unfinished jobs again |
 | OpenSearch (M4) | Engine | Projection of PostgreSQL | Rebuild |
 
 Only the owner connects to a store. The networks enforce that: neither database network has a route out, and only the owner joins it.
@@ -39,7 +39,7 @@ Vocabularies other than `research_topic` have `field_key`, a stable identifier s
 
 ## Engine
 
-`document`, `document_version`, `processing_job` and `section` exist. The others are the design for M3.
+`document`, `document_version`, `processing_job`, `section` and `used_nonce` exist. The others are the design for M3.
 
 ```mermaid
 erDiagram
@@ -64,7 +64,6 @@ erDiagram
     int page
     int row_start "for tables"
     int row_end
-    jsonb columns
     text content
   }
   observation {
@@ -86,5 +85,6 @@ erDiagram
 - **`numeric`, not floating point**, with the original text beside the normalised value.
 - **Absence is absence.** `value` is `NOT NULL`; if nothing was found there is no row.
 - **Indexes:** B-tree on `(indicator_key, place_code)`, GiST on `period` for overlap queries, unique `(document_id, revision_id)`, and a partial index on unfinished jobs for the sweeper.
+- **How a file was read is recorded:** `processing_job.source_format` has the encoding, the delimiter and the first record of a table, once per job.
 - **A section always has a source:** a page, or a range of rows. The database enforces it.
 - **Lineage:** observation → section → version → document, plus the job, extractor and pack version that produced it.

@@ -1,0 +1,63 @@
+# Threat model
+
+First version, December 2026. Review it at each milestone.
+
+**What matters most:** restricted documents, the integrity of published figures and their sources, staff accounts, service secrets.
+
+**Who might attack:** anonymous visitors, a curious or compromised researcher account, the author of a malicious document, a compromised dependency.
+
+**Trust boundaries:** internet to proxy; proxy to CMS; CMS to engine; document content to parsers; document content to language model.
+
+## Controls in place
+
+| Threat | Control | Evidence |
+|---|---|---|
+| Restricted document read by the public | Node access grants, applied in the database | PHPUnit and smoke test: page, file, JSON:API item and list |
+| Restricted document exposed by the default grant after installation | The module rebuilds grants when installed | Regression test and smoke test on a clean install |
+| Missing or unknown access level | Treated as restricted | PHPUnit |
+| File fetched by guessing its URL | Private storage outside the web root; Drupal checks access to the parent document | Smoke test |
+| Someone publishes their own unreviewed work | Submit, approve and publish belong to different roles | PHPUnit, for each role and state |
+| Text altered while it is published | Approving and publishing are refused if anything differs from the latest reviewed revision | PHPUnit; smoke test through the real edit form |
+| Old revision put back online, with its old access level: revert forms, bulk actions, cancelling an account | Checked when a node is saved, not per form. Only the newest and the live revision can be saved as approved, published or archived, and the first two only unchanged; anything else becomes a draft. The document is locked from the check to the commit | PHPUnit for each way; smoke test through both revert forms and with two simultaneous saves |
+| Reviewer approves something other than what they read | The approval form carries the revision it was opened with; an outdated one is refused | PHPUnit and smoke test |
+| Forged processing status | Read-only for everyone, administrators included | PHPUnit |
+| Data changed through the API | JSON:API is read-only | Smoke test: `405` |
+| Host header attack | Trusted host patterns | Smoke test: `400` |
+| Client IP spoofing | The proxy overwrites `X-Forwarded-For`; Drupal trusts only private networks | Configuration |
+| Password guessing | Drupal flood control; the proxy limits `/user/login` per address | Configuration, not load-tested |
+| Database reached from elsewhere | Internal network, no published port | Compose file |
+| Container escape | Unprivileged user, all capabilities dropped, no new privileges (CMS) | Compose file |
+| Secrets in Git | Generated `.env`, ignored; `_FILE` variables for production | `git check-ignore` |
+| Forged, altered or replayed ingestion request | HMAC over method, path, time, nonce and body hash, checked before the body is read. Used nonces are in PostgreSQL, so restarting Redis or the engine forgets none | pytest, one case per tampered part; smoke test |
+| Stolen ingestion key | Only the CMS worker and the engine hold it; the web server does not, and cannot reach the engine | Smoke test |
+| SSRF through a document's URL | The engine never fetches a URL, and has no route out | Smoke test: no internet access |
+| Engine told that a restricted document is public | The rule that guards the page also fills the metadata; anything but `public` becomes `restricted` on both sides; a late old revision cannot restore its level | PHPUnit, pytest, smoke test |
+| Disguised or malformed CSV | Content is checked; strict parsing; limits on size, rows, columns, cell and record length, and time; read-only container without capabilities | pytest |
+| Vulnerable PHP packages | `composer audit` in CI | Failed on 2026-12-28 for `masterminds/html5` and `egulias/email-validator`; both updated the same day |
+
+## Accepted for now
+
+| Gap | Risk | Planned |
+|---|---|---|
+| **The engine is not told when a document is unpublished or deleted** | It keeps the text. Nothing can read that text today except someone with access to the engine's database | Next in M2, and before anything reads from the engine |
+| The CMS checks only the file extension | A disguised file is stored, though never executed or served without an access check. The engine rejects a disguised CSV | M2, with DOCX and PDF |
+| Traffic between the CMS worker and the engine is not encrypted | Someone inside that network could read documents, though not alter them | Before the two run on different machines |
+| Python packages are locked with hashes but not scanned for advisories | A known flaw could go unnoticed | M7, with image scanning |
+| No malware scan | Staff could download an infected file | M2: decide on ClamAV, which needs about 1 GB of memory |
+| HTTP only | Fine on localhost, unacceptable elsewhere | Before any deployment |
+| No Content-Security-Policy | Less protection against script injection | M7 |
+| No two-factor sign-in | Stolen staff passwords work | Before production |
+| Images pinned by tag, not digest; no image scan | Supply chain | M7 |
+| Audit trail is Drupal's log and revisions, in the same database | An administrator can erase it | M7: ship logs elsewhere |
+
+## Ahead
+
+| Threat | Design |
+|---|---|
+| Hostile PDF or DOCX: decompression bomb, external XML entities, endless parsing | Separate worker with no internet access, time, memory and page limits, safe XML parsing |
+| Formulas in exported CSV | Escape cells that start with `=`, `+`, `-` or `@` |
+| Prompt injection in a document | Document text is data in a delimited block. The model has no tools and no secrets. Output must match a schema, and cited passages must exist. Assume injection will sometimes succeed, and limit what it can achieve |
+| Restricted text leaking through AI answers | Filter by access level inside the retrieval query, before any text reaches the model |
+| Leaks through counts, facets or caches | Same filter on aggregations; the scope is part of every cache key |
+| Access removed but the index is stale | `PATCH` and `DELETE` take priority over new documents; a daily reconciliation compares both sides |
+| Invented figures | Every value needs a source span in which that value occurs |

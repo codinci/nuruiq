@@ -1,0 +1,107 @@
+# API and event contracts
+
+## Available now: CMS
+
+| Endpoint | Notes |
+|---|---|
+| `GET /health` | `200 {"status":"ok"}`, or `503 {"status":"unavailable"}` without a database. Reveals nothing else |
+| `GET /jsonapi/node/{type}` | JSON:API 1.1, read-only. Types: `research_report`, `article`, `publication`, `dataset`, `project`, `organisation` |
+| `GET /jsonapi/taxonomy_term/{vocabulary}` | `field_key` is the stable identifier; names may change |
+
+Anonymous callers see published public content. `processing_status` appears only with the permission to view it. Use UUIDs as identifiers, never `nid`.
+
+The proxy sets `X-Correlation-ID` on every response and passes it to the CMS. A value sent by a client is replaced.
+
+## CMS to engine
+
+Under `/v1`. Breaking changes get a new prefix. Only the CMS worker can reach the engine; the proxy does not expose it. `GET /health` needs no signature.
+
+| Endpoint | Purpose | Success |
+|---|---|---|
+| `POST /v1/documents` | Register a published revision. Multipart: `metadata` (JSON) and `file` | `202` with `job_id`; `200` with the existing job if already known |
+| `GET /v1/documents/{uuid}/status` | State of the newest revision | `200`; `404` if never registered |
+
+**Not implemented yet** (next in M2). Until then the engine is not told about unpublishing or deletion, and no other service may read from it.
+
+| Endpoint | Purpose | Success |
+|---|---|---|
+| `PATCH /v1/documents/{uuid}` | Change `access_level` or other metadata without reprocessing | `200` |
+| `DELETE /v1/documents/{uuid}` | Remove the document and all derived data. For unpublishing, archiving and deletion | `204`, also when unknown |
+| `POST /v1/documents/{uuid}/reprocess` | Run the latest version again | `202` |
+
+```json
+{
+  "schema_version": 1,
+  "document_uuid": "7f1c...",
+  "revision_id": 42,
+  "bundle": "research_report",
+  "title": "...",
+  "access_level": "public",
+  "language": "en",
+  "licence": "CC-BY-4.0",
+  "publication_date": "2025-06-01",
+  "domain": "environment",
+  "countries": ["KE"],
+  "source_url": "https://...",
+  "file": { "name": "report.pdf", "sha256": "...", "bytes": 123456 }
+}
+```
+
+The parts must be named `metadata` and `file`. The file may have 50 MiB. Its hash and size must match the metadata, or the answer is `422`. The extension of `file.name` selects the extractor.
+
+An unknown or missing `access_level` is stored as `restricted`. `source_url` is a citation; the engine never requests it.
+
+**Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content. The newest `revision_id` with a different file also gets `409`. If the last job of the newest revision failed with `retryable: true`, sending it again starts a new job and returns `202`.
+
+### Request signing
+
+| Header | Value |
+|---|---|
+| `X-Nuruiq-Key-Id` | Which secret was used; allows rotation without downtime |
+| `X-Nuruiq-Timestamp` | Unix seconds; rejected outside ±300 s |
+| `X-Nuruiq-Nonce` | 128 random bits; each is accepted once. Kept in PostgreSQL for 660 s, longer than any timestamp is valid. Without the database the answer is `503` |
+| `X-Nuruiq-Content-SHA256` | Hash of the exact body; for an empty body, the hash of nothing |
+| `X-Nuruiq-Signature` | Hex HMAC-SHA256 of: method, path, key id, timestamp, nonce and content hash, joined by `\n` |
+
+A query string is not covered, so requests with one are refused. Both repositories test against the same `signature_vector.json`.
+
+Compare in constant time. The engine verifies the signature before it reads the body. A retry uses a new nonce and timestamp.
+
+### Status
+
+`queued`, `processing`, `needs_review`, `completed`, `failed`. The CMS adds `not_submitted` for documents it has never sent. `failed` carries a stable `error_code` and `retryable`, and never a stack trace.
+
+```json
+{
+  "job_id": "0b9e...", "document_uuid": "7f1c...", "revision_id": 42,
+  "status": "failed", "attempts": 1,
+  "error_code": "malformed_file", "error_detail": "Record 7, line 9: ...", "retryable": false,
+  "warnings": []
+}
+```
+
+| `error_code` | Meaning |
+|---|---|
+| `unsupported_format` | No extractor for this extension yet |
+| `content_mismatch` | The content is not what the extension says |
+| `malformed_file`, `empty_document`, `too_large` | The file cannot be used as it is |
+| `timeout`, `internal_error`, `worker_lost` | Retryable |
+
+`warnings` can hold:
+
+| Warning | Meaning |
+|---|---|
+| `encoding_guessed` | The text was not valid Unicode and was read as Windows-1252 |
+| `delimiter_ambiguous` | The table can be read in more than one way, for example `1,50;2,50`, or its first row has fewer fields than the others, as with a title above the table. The status is `needs_review`, and the text must not be used until a person has decided |
+
+### Errors
+
+RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` and `correlation_id`. The CMS retries `408`, `429`, `5xx` and network errors with exponential backoff and jitter. It does not retry other `4xx`, neither when sending nor when polling, except that a `404` while polling makes it send the document again.
+
+## Draft: events inside the engine
+
+`document.registered`, `document.extracted`, `observations.extracted`, `document.indexed`, `document.removed`, `job.failed`. Each has `event_id`, `occurred_at`, `document_uuid`, `document_version_id`, `correlation_id` and `schema_version`. They are Celery task messages, private to the engine. They carry identifiers, not content.
+
+## Draft for M4 and M5: web to engine
+
+`GET /v1/search`, `GET /v1/observations`, `GET /v1/indicators`, `GET /v1/domains/{key}/dashboard`, `POST /v1/answers`. Every observation and every answer includes `sources[]` with document UUID, version, and page or section.

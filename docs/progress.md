@@ -1,0 +1,175 @@
+# Progress
+
+## M0 Discovery and architecture: done, 2026-12-28
+
+The repository held only a README and an icon. The host has Docker 29, Compose 5, PHP 8.5, Node 22, Python 3.11 and Ollama without models. The scarce resource is memory ([resources](deployment.md#resources)).
+
+Deliverables: [architecture](architecture.md) (diagram, responsibilities), [technology](technology.md), [data ownership](data-model.md), [contracts](api-contracts.md), [resources](deployment.md#resources), [backlog](../PLAN.md), [threat model](threat-model.md), [testing strategy](testing-strategy.md), [decisions](adr/).
+
+## M1 Infrastructure and Drupal: done, 2026-12-28
+
+### Implemented
+
+- Compose stack: MariaDB, one-shot initialiser, CMS, Nginx. Development and production image targets.
+- Installation from exported configuration; safe on restart; refuses to overwrite a damaged site.
+- Six content types, 22 content fields, seven vocabularies, 287 seeded reference terms.
+- Editorial workflow with five states and seven transitions; researcher, reviewer, editor and administrator roles.
+- `nuruiq_core`: access grants, processing status store, reference data command, health check.
+- PHPUnit suite, HTTP smoke test, CI workflow.
+
+### Test results
+
+Run on 2026-12-28 on the final code.
+
+| Check | Result |
+|---|---|
+| PHPCS (Drupal, DrupalPractice) | Pass |
+| PHPStan level 6 | Pass, no errors |
+| PHPUnit | 36 tests, 245 assertions, pass, 1 min 45 s |
+| Smoke test on a stack installed from empty volumes | 22 of 22 pass |
+| `dr config:status` after installation | No differences |
+| Restart; configuration deploy; refusal on an unfinished installation | Each behaves as documented |
+| Fault injection: access rule disabled | 6 access tests fail, as they should |
+| `composer audit` | No advisories |
+| Production image | Builds; contains no PHPUnit; runs as `www-data` |
+| actionlint | Pass |
+
+**Not run:** the CI workflow on GitHub (no remote), any browser or accessibility test, any load test, the production image inside the stack.
+
+### Defects found while testing
+
+1. **Restricted documents were public after a clean installation.** Drupal's installer adds a grant opening every published node, and installing from configuration only flags that a rebuild is due. All 35 kernel tests passed; the smoke test failed. Fixed in `NuruiqCoreInstallHooks`, with a regression test.
+2. Restarting the stack failed, because `dr updatedb` has no `--yes` option. A clean installation never reaches that line.
+3. The guard against reinstalling did not trigger, because `dr` exits with 0 when Drupal cannot boot. It now asks the database.
+
+### Known limitations
+
+- Countries are not linked to regions.
+- `field_key` is not enforced as unique or immutable in the form.
+- `docker compose exec` skips the entrypoint, so `dr` there does not see secrets given as `_FILE`. This does not affect development, which uses plain variables.
+- On Linux, exporting configuration from the container needs write permission for `www-data` on `config/sync`.
+
+### Verify by hand
+
+1. Start the stack as in the [README](../README.md) and sign in as `admin`.
+2. At `/admin/people/create`, create one user each for Researcher, Reviewer and Editor.
+3. As the researcher, add a Research Report with a PDF, keep Access level on Restricted, and save it as Editorial Review.
+4. As the reviewer, open the report. There is no Edit tab. Approve it with the form on the page.
+5. As the editor, edit the report and publish it.
+6. In a private window, open the report and the file link. Both are refused.
+7. As the editor, create a new draft with access level Public and take it through review again. The private window now shows it.
+
+### Closed after M1
+
+An editor could alter the text while publishing it, and a reviewer could approve a version other than the one on their screen. Both are now refused ([threat model](threat-model.md#controls-in-place)). The first version of the fix also blocked every honest publication, because a browser turns missing values into empty ones; only submitting the real form showed it.
+
+## M2 Document ingestion: first slice done, 2026-12-28
+
+A CSV published in the CMS is sent in a signed request, stored, extracted by a worker, and reported back as `completed` or `failed`.
+
+### Implemented
+
+- **Engine** (`data-intelligence-engine`): signed registration and status, PostgreSQL schema with migrations, content-addressed files, Celery worker with leases, retries and a sweeper for lost jobs, CSV extraction with row references, JSON logs with a correlation ID.
+- **CMS** (`nuruiq_ingestion`): transactional outbox, signed client, dispatcher with backoff, commands `nuruiq:ingest` and `nuruiq:ingest:retry`.
+- **Infrastructure**: `engine` profile with six services on two internal networks; `init-env.sh` adds new variables to an existing `.env`.
+
+### Test results
+
+Run on 2026-12-28, after the reviews below, except the two drills, which ran before them.
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, `alembic check`, downgrade | Pass |
+| Engine: pytest with a real PostgreSQL and Redis | 91 tests, pass, 4 s |
+| CMS: PHPCS, PHPStan level 6, `composer audit` | Pass. The audit found nine advisories published that day; none after updating two packages |
+| CMS: PHPUnit | 73 tests, 438 assertions, pass, 2 min 25 s |
+| Smoke test on a stack installed from empty volumes | 48 of 48 pass |
+| `dr config:status` after installation | No differences |
+| Drill: engine API stopped while publishing | Publishing works; completed 16 s after the engine returned |
+| Drill: worker stopped, Redis restarted and its queue lost | Both jobs announced again and completed. The 10-minute wait was shortened by editing the timestamps |
+| actionlint on the three workflows | Pass |
+
+**Not run:** CI on GitHub for this branch, load tests, files near the 50 MB limit through the whole stack, an upgrade of an installation from before M2.
+
+### Defects found while testing
+
+1. **The worker did not start in the production image.** The Redis transport needs the package `packaging`, which only `celery[redis]` declares. The test image had it by way of pytest, so all 69 tests passed. CI now imports the transport in the production image, and the worker has a health check.
+2. Reviewing the draft before the first run found four more: a long backlog would have been announced again every minute, a retryable failure could not be retried, a semicolon file with uneven rows was split at commas, and a NUL character in a title would have caused a server error. Each has a test.
+
+### Review
+
+An independent review read the whole slice and ran small experiments. It found no critical defects, and these seven, all confirmed and fixed with tests:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | A manual retry could replace a newer publication in the outbox with an old one | Writes are conditional on the revision; a retry never names one; the worker repairs outdated rows |
+| High | Restarting Redis forgot used nonces, so a captured request could be replayed for up to ten minutes | Nonces are in PostgreSQL |
+| High | `1,50;2,50` was split at the commas without a warning, which destroys the numbers | Doubtful tables end as `needs_review`; the reading used is recorded |
+| Medium | The first record was copied into every section, so a small file could fill the database | Stored once; sections and records are limited in length |
+| Medium | Sending an old revision again got `200` instead of `409` | The revision is checked first |
+| Medium | A refusal while polling was retried for ever, unseen | Ends as `failed` |
+| Low | The smoke test skipped the engine if it had crashed | If `.env` asks for the engine, a stopped engine is a failure |
+
+The reviewer could not run the revision form and said so. Checking it by hand showed **an eighth, and the most serious: an editor could revert to an old public revision and so put it online without a review, although the document had since been restricted.** Reverting saves without validation. It now makes a draft, tested in PHPUnit and through the real form.
+
+### Second review
+
+The same reviewer checked the fixes and found that some were too narrow. All were confirmed and fixed; both critical ones were first reproduced on the running stack.
+
+| Severity | Defect | Fix |
+|---|---|---|
+| Critical | The revert form for a translation still put an old public revision online | One rule on every save instead of one per form ([threat model](threat-model.md#controls-in-place)) |
+| Critical | The bulk action "Save content" did the same, even for a researcher | The same rule |
+| High | One uneven row could make commas win over semicolons without a warning, and so split decimal numbers | Detection redesigned; a first row that does not fit is a doubt |
+| High | An answer that arrived during a manual retry cancelled the retry | Writes are conditional on a token that changes every time |
+| Medium | Two simultaneous publications could leave the older one in the outbox | Insert first, then look again. No test: it needs two connections at the right moment |
+| Medium | The CMS accepted an answer about another document, or a state that the engine does not have | Ends as `invalid_response` |
+| Low | A quote in the text could cause a needless `needs_review` | The same redesign |
+
+Checking the new rule against other places in core that save old revisions found one more problem before it was committed: cancelling an account would have deleted its published documents. Re-saving what is online is therefore allowed.
+
+### Third review
+
+A check of the new rule alone found three more defects, all confirmed and fixed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| Critical | Between the check and the save, somebody else could publish a restricted edition, and the late save brought the public one back | The document is locked during both. The smoke test runs two simultaneous saves; without the lock the page was public again |
+| High | Saving an old *archived* revision, also by cancelling an account, took a restored document offline | The rule covers archiving too |
+| High | With empty fields left out at the end of rows, a semicolon file could still be split at commas without a warning | A rival delimiter counts every row it splits |
+
+It also asked for a database update for the new outbox column. There is none, because no released version has the table.
+
+A last check found nothing more in the access rule, and two smaller points, both fixed: a semicolon file in which most rows leave out the last field was still split at commas without a warning, and the smoke test for simultaneous saves could pass on a slow machine without testing anything.
+
+One test failed once and then passed 60 times in a row. The clock of Docker on this machine jumps, once backwards by a second within four minutes, so nothing was due yet. The tests now set the time themselves.
+
+### First runs on GitHub
+
+The repositories became public on 2026-12-28, and CI ran on `main` for the first time. Both workflows failed, for good reasons:
+
+- **CMS:** `composer audit` found security advisories published a few hours earlier for two libraries that Drupal uses. Both are updated. `drupal/core-recommended` still pins the vulnerable HTML parser, so `composer.json` overrides it for now.
+- **Integration:** the check for configuration differences read only stdout, but `dr` writes that message to stderr. The step was wrong, not the configuration.
+
+### Known limitations
+
+- **The engine is not told when a document is unpublished or deleted.** It keeps the text. Nothing reads from the engine yet ([threat model](threat-model.md#accepted-for-now)).
+- PDF and DOCX end as `failed` with `unsupported_format`.
+- Every new published revision is processed again, even if the file is the same.
+- Files of refused requests stay in the engine's storage. Only the CMS can cause this.
+- Editors see the status but not the reason for a failure; the reason is in Drupal's log. The dashboard will show it.
+- The delimiter is chosen from the first 50 records. A table that becomes ambiguous further down is not noticed.
+- A decimal comma in a file that also separates with commas (`1,5,2,5`) cannot be recognised.
+- Encodings other than UTF-8, UTF-16 and Windows-1252 are read as Windows-1252, with the warning `encoding_guessed`.
+
+### Verify by hand
+
+1. Start the stack as in the [README](../README.md) and sign in as `admin`.
+2. Add a Dataset with a small CSV file and save it as Editorial Review. Edit it to Approved, then to Published. As `admin` you may take every step, but not skip one.
+3. Run `docker compose logs -f cms-worker engine-worker` and watch it pass through.
+4. Read the text: `docker compose exec postgres psql -U engine -d engine -c "select row_start, row_end, content from section"`.
+5. Rename a PDF to `.csv` and publish it. It ends as `failed`, and `/admin/reports/dblog` says `content_mismatch`.
+
+### Outstanding
+
+Unpublishing and deletion first, then DOCX, PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)).

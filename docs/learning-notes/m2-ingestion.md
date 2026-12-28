@@ -1,0 +1,89 @@
+# M2: moving a document between two services
+
+Read this beside `nuruiq_ingestion` in the CMS and `signing.py`, `jobs.py` and `worker.py` in the engine.
+
+## The problem of two systems
+
+Publishing must change the CMS database *and* tell the engine. No transaction covers both, so something can always fail in between.
+
+| Approach | What breaks |
+|---|---|
+| Call the engine while saving | The engine is down, so nobody can publish |
+| Save, then call | A crash in between: published, and nobody ever tells the engine |
+| Call, then save | The save fails: the engine has a document that was never published |
+| **Save the document and a note to self together, and send later** | The note may be acted on twice |
+
+The last one is the *transactional outbox*. It trades "maybe never" for "maybe twice", and "twice" can be made harmless.
+
+## Making "twice" harmless
+
+An operation is *idempotent* if repeating it changes nothing more. The engine recognises a repeat by document and revision, and answers with the job that exists. Two identical requests at the same moment are the hard case: both look, both find nothing, both insert. `register()` first inserts the document row if it is missing, then locks it with `SELECT … FOR UPDATE`, so the second request waits and then finds the job. `test_simultaneous_sends_create_one_job` sends eight at once.
+
+## Claims, leases and fencing
+
+A Celery message can arrive twice, late or never. So a message is only a hint, and the database decides:
+
+```sql
+UPDATE processing_job SET status = 'processing', attempts = attempts + 1, lease_until = …
+WHERE id = … AND (status = 'queued' OR (status = 'processing' AND lease_until < now()))
+RETURNING *;
+```
+
+Two workers can run this together; only one gets a row. The *lease* covers a worker that dies: when it expires, the job may be claimed again.
+
+One case remains. A worker pauses for ten minutes, its lease expires, another worker takes over, and then the first one wakes up and writes its result. `attempts` serves as a *fencing token*: finishing requires `attempts` to be the number the worker received when it claimed. The late worker updates no row and drops its work.
+
+## Two processes, one row
+
+The CMS worker asks about revision 7. Before the answer arrives, an editor publishes revision 8. Writing "completed" now would hide that 8 is waiting. `Outbox::advance()` therefore updates only the row that the worker read, and writes the status only if a row matched, in one transaction. `Outbox::add()` needs the same care in the other direction: somebody who loaded revision 7 a moment ago must not replace 8. The row lock puts the editor's "queued" either wholly before or wholly after it. `testPublicationDuringRequest` publishes in the middle of a request.
+
+How do you recognise "the row that the worker read"? The first version compared the revision, and a review found the gap: when somebody asks for a retry in the middle of a request, the revision is still 7, so the old answer cancelled the retry. Now each write gives the row a new random *token*, and the worker's update names the token it read. This is optimistic locking. The general point: compare something that changes with *every* write, not something that usually changes.
+
+## What the signature proves
+
+HMAC proves that the sender knew the key and that the signed text is unchanged. It covers the method, path, time, nonce and the *hash* of the body.
+
+- Signing a hash lets the engine check the signature before it reads 50 MB from a stranger.
+- The timestamp limits how long a captured request is useful; the nonce limits it to once. The nonce must be remembered for longer than the timestamp is valid: 300 s back plus 300 s ahead, hence 660 s. It must also survive restarts. The first version kept nonces in Redis without persistence: it refused requests while Redis was down, but forgot every nonce when Redis came back. A review found that; no test had asked what happens *after* the outage.
+- `hmac.compare_digest` takes the same time wherever the first difference is. With `==`, response times could reveal a signature byte by byte.
+- It does not hide anything. That is the task of TLS.
+
+## Retrying well
+
+Retry only what can change. A refused connection may work later; a malformed CSV will not. Delays double, so a struggling service gets air, and they are random, so that a hundred documents that failed together do not return together. After a limit the job fails *visibly*.
+
+Polling is different. Once the engine has the document, not reaching the engine says nothing about the document, so the CMS keeps asking and never marks it failed.
+
+## A rule belongs where the data is saved
+
+"Nothing goes online without a review" was first enforced in the edit form. Then the revert form turned out to skip validation, and got its own fix. Then a review found a second revert form and a bulk action with the same hole. Each fix was right, and the approach was wrong: a list of entrances is never complete.
+
+The rule now runs in `hook_node_presave`, which every save passes through. The form validation remains, but only to explain the problem to the person. Two lessons came with the move:
+
+- A central rule also meets the callers nobody had in mind. Cancelling an account saves all revisions of its author again, then deletes what the account still owns. A strict rule would have turned that into data loss. `testCancelledAccount` covers it.
+- Checking and acting are two steps, and something can happen in between (*time of check to time of use*). The first version compared with the live revision and then saved. If an editor published a restricted edition at that moment, the late save put the public one back. `SELECT … FOR UPDATE` on the document now makes the second save wait and compare again. Reading through a cache would undo this, so the check reads from the table.
+- Fail towards the safe state, and say so. The save becomes a draft with a message, instead of an exception in the middle of a bulk operation.
+
+## CSV is not simple
+
+There is no declared encoding or delimiter. The engine tries UTF-8 first, because text in another encoding rarely happens to be valid UTF-8. Windows-1252 accepts almost anything, so success there proves little, and the job carries the warning `encoding_guessed`. In strict mode an unclosed quote is an error; in Python's default mode it would swallow the rest of the file into one cell without a word.
+
+The delimiter can be undecidable. `1,50;2,50` is two European decimal numbers, or the three fields `1`, `50;2` and `50`. Both split every row evenly. The first version took the reading with more columns and silently destroyed the numbers. Now such a job ends as `needs_review`, with the reading it used on record. The same happens when the first row has fewer fields than the rest: it may be a title, or a header that shows that the wrong delimiter won. When a program cannot know, it should say so.
+
+## Interview questions
+
+1. Why is "exactly once" delivery between two systems not possible in general, and what do you build instead?
+2. What does an outbox cost compared with calling the other service directly?
+3. A worker holds a lease and is paused by the operating system. What can go wrong, and what prevents it here?
+4. Where may nonces be stored, and what must that store guarantee after a crash?
+5. Which HTTP status codes are worth a retry?
+6. Validation runs in forms, and a hook runs on every save. What belongs in which?
+7. Why is the job committed before the Celery message is sent? What if it were the other way round?
+
+## Exercises
+
+1. **Lose a message.** Stop `redis`, publish a CSV, start it again. Is the document accepted? Who notices the lost message, and when? Follow the `correlation_id` through both logs.
+2. **Kill a worker.** Add `time.sleep(100)` to `extract_csv`, rebuild, publish, and `docker compose kill engine-worker` in the middle. Start it again and watch `attempts` and `lease_until`. How long does recovery take, and which two settings decide that?
+3. **Break the fence.** Remove the `attempts` condition from `_finish()` and find the test that fails.
+4. **Implement `DELETE`.** The [contract](../api-contracts.md) has the endpoint. An unpublish can arrive while the document is being processed, and an old `POST` can arrive after the `DELETE`. Decide what must be remembered about a deleted document.
+5. **Measure.** Publish a CSV with 500,000 rows. Where does the time go: hashing, transfer, parsing or inserting?

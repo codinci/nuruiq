@@ -1,0 +1,69 @@
+# Deployment and resources
+
+Only local development is supported today. Nothing has been deployed.
+
+## Resources
+
+Development machine on 2026-12-28: 16 GB RAM (about 1 GB free), 12 threads, GTX 1650 with 4 GB, 90 GB of free disk. Docker has 7.7 GB, of which other projects used about 4.7 GB.
+
+| Part | Memory | Basis |
+|---|---|---|
+| CMS stack, idle | 0.32 GB (limits total 0.96 GB) | Measured |
+| Engine profile, idle: PostgreSQL, Redis, API, engine worker, CMS worker | 0.30 GB (limits total 1.3 GB) | Measured |
+| OpenSearch, 512 MB heap | about 1.2 GB | Estimate |
+| Portal in development mode | about 0.8 GB | Estimate |
+| Prometheus, Grafana, tracing | about 0.7 GB | Estimate |
+| Ollama, 3 to 4 billion parameters, 4-bit | about 3 GB of GPU memory | Estimate; runs on the host |
+
+Each milestone adds its services behind a Compose profile: `engine`, `search`, `web`, `ai`, `monitoring`. The engine should fit beside your other projects. Adding OpenSearch probably means stopping some of them, or giving Docker more memory.
+
+The development image is 1.5 GB on disk, the production image 1.2 GB.
+
+## Start-up
+
+`cms-init` runs before the CMS on every `docker compose up`:
+
+| Database | Action |
+|---|---|
+| Empty | Install from `config/sync`, then seed reference terms |
+| Installed, `CMS_CONFIG_IMPORT=false` | Database updates only. Keeps UI changes you have not exported |
+| Installed, `CMS_CONFIG_IMPORT=true` | `dr deploy`: updates, configuration import, deploy hooks. **Discards** unexported changes |
+| Tables, but no finished installation | Stops with an error. It never reinstalls over existing tables |
+
+A first installation took 3 min 20 s on the busy development machine.
+
+## Document processing
+
+Compose starts it when `COMPOSE_PROFILES=engine`, the default in `.env.example`. Without it, published documents wait in the outbox and are sent once it runs.
+
+An installation from before M2 needs new variables and the new module:
+
+```sh
+sh scripts/init-env.sh                             # adds missing variables, changes none
+CMS_CONFIG_IMPORT=true docker compose up -d --build   # discards unexported configuration
+```
+
+| Task | Command |
+|---|---|
+| Follow the work | `docker compose logs -f cms-worker engine-worker` |
+| Retry failed documents | `docker compose exec cms dr nuruiq:ingest:retry` |
+| Send certain documents, also ones published before M2 | `docker compose exec cms dr nuruiq:ingest:retry 12 15` |
+| Find a document's request in all logs | Search for the `correlation_id` |
+
+**Rotate the key** without an interruption: give the engine both, `ENGINE_INGESTION_KEYS=cms:OLD,cms2:NEW`; switch the CMS worker to `cms2`; then remove the old one. The Compose file has a single key, so locally just change it and restart.
+
+## Before a production deployment
+
+- Set `CMS_BUILD_TARGET=prod`, `APP_ENV=prod`, `CMS_CONFIG_IMPORT=true` and the real host in `DRUPAL_TRUSTED_HOSTS`.
+- Remove the bind mounts of `config/sync`, `modules/custom` and `scripts` in `compose.yaml`; the production image contains them.
+- Terminate TLS at the proxy and forward the original scheme.
+- Supply secrets as files, through `DB_PASSWORD_FILE`, `DRUPAL_HASH_SALT_FILE`, `DRUPAL_ADMIN_PASSWORD_FILE` and `INGESTION_SECRET_FILE`. The engine reads plain variables only.
+- Run cron from a scheduler and remove `automated_cron`, which runs during page requests.
+- Run `engine-worker` with `-B` in exactly one container. More workers must leave it out.
+- Close the gaps marked "before production" in the [threat model](threat-model.md#accepted-for-now).
+
+## Backup
+
+Back up PostgreSQL too. The engine files can be sent again by the CMS. Redis needs no backup.
+
+Back up MariaDB and the `cms-private` volume at the same time; one without the other leaves broken references. Keep `DRUPAL_HASH_SALT`. This procedure has not been rehearsed (M7).

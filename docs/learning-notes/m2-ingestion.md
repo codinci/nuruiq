@@ -61,6 +61,7 @@ Polling is different. Once the engine has the document, not reaching the engine 
 The rule now runs in `hook_node_presave`, which every save passes through. The form validation remains, but only to explain the problem to the person. Two lessons came with the move:
 
 - A central rule also meets the callers nobody had in mind. Cancelling an account saves all revisions of its author again, then deletes what the account still owns. A strict rule would have turned that into data loss. `testCancelledAccount` covers it.
+- Checking and acting are two steps, and something can happen in between (*time of check to time of use*). The first version compared with the live revision and then saved. If an editor published a restricted edition at that moment, the late save put the public one back. `SELECT … FOR UPDATE` on the document now makes the second save wait and compare again. Reading through a cache would undo this, so the check reads from the table.
 - Fail towards the safe state, and say so. The save becomes a draft with a message, instead of an exception in the middle of a bulk operation.
 
 ## CSV is not simple

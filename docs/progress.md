@@ -75,21 +75,21 @@ A CSV published in the CMS is sent in a signed request, stored, extracted by a w
 
 ### Test results
 
-Run on 2026-12-28, after both reviews below, except the two drills, which ran before them.
+Run on 2026-12-28, after the reviews below, except the two drills, which ran before them.
 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, `alembic check`, downgrade | Pass |
-| Engine: pytest with a real PostgreSQL and Redis | 88 tests, pass, 6 s |
-| CMS: PHPCS, PHPStan level 6, `composer audit` | Pass, no advisories |
-| CMS: PHPUnit | 71 tests, 432 assertions, pass, 4 min 39 s |
-| Smoke test on a stack installed from empty volumes | 46 of 46 pass |
+| Engine: pytest with a real PostgreSQL and Redis | 90 tests, pass, 4 s |
+| CMS: PHPCS, PHPStan level 6, `composer audit` | Pass. The audit found nine advisories published that day; none after updating two packages |
+| CMS: PHPUnit | 73 tests, 438 assertions, pass, 2 min 25 s |
+| Smoke test on a stack installed from empty volumes | 47 of 47 pass |
 | `dr config:status` after installation | No differences |
 | Drill: engine API stopped while publishing | Publishing works; completed 16 s after the engine returned |
 | Drill: worker stopped, Redis restarted and its queue lost | Both jobs announced again and completed. The 10-minute wait was shortened by editing the timestamps |
 | actionlint on the three workflows | Pass |
 
-**Not run:** CI on GitHub (no remote), load tests, files near the 50 MB limit through the whole stack, an upgrade of an installation from before M2.
+**Not run:** CI on GitHub for this branch, load tests, files near the 50 MB limit through the whole stack, an upgrade of an installation from before M2.
 
 ### Defects found while testing
 
@@ -128,7 +128,26 @@ The same reviewer checked the fixes and found that some were too narrow. All wer
 
 Checking the new rule against other places in core that save old revisions found one more problem before it was committed: cancelling an account would have deleted its published documents. Re-saving what is online is therefore allowed.
 
+### Third review
+
+A check of the new rule alone found three more defects, all confirmed and fixed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| Critical | Between the check and the save, somebody else could publish a restricted edition, and the late save brought the public one back | The document is locked during both. The smoke test runs two simultaneous saves; without the lock the page was public again |
+| High | Saving an old *archived* revision, also by cancelling an account, took a restored document offline | The rule covers archiving too |
+| High | With empty fields left out at the end of rows, a semicolon file could still be split at commas without a warning | A rival delimiter counts every row it splits |
+
+It also asked for a database update for the new outbox column. There is none, because no released version has the table.
+
 One test failed once and then passed 60 times in a row. The clock of Docker on this machine jumps, once backwards by a second within four minutes, so nothing was due yet. The tests now set the time themselves.
+
+### First runs on GitHub
+
+The repositories became public on 2026-12-28, and CI ran on `main` for the first time. Both workflows failed, for good reasons:
+
+- **CMS:** `composer audit` found security advisories published a few hours earlier for two libraries that Drupal uses. Both are updated. `drupal/core-recommended` still pins the vulnerable HTML parser, so `composer.json` overrides it for now.
+- **Integration:** the check for configuration differences read only stdout, but `dr` writes that message to stderr. The step was wrong, not the configuration.
 
 ### Known limitations
 

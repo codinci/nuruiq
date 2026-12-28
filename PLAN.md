@@ -21,7 +21,7 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 - [x] Processing status is stored apart from editorial status.
 - [x] Restricted and unpublished documents do not reach the public through pages, files, listings or JSON:API.
 - [x] Automated tests, coding standards and static analysis pass; the CI workflow is written.
-- [ ] CI has run on GitHub. Needs a remote, so it needs your approval.
+- [ ] CI passes on GitHub. The first runs, on `main`, failed; the fixes are on `feature/m2-ingestion` ([progress](docs/progress.md#first-runs-on-github)).
 
 ## M2 Document ingestion
 

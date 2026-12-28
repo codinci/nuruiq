@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+.venv/
+node_modules/
+
+# Independent repositories, checked out side by side in this directory.
+/data-intelligence-*/

@@ -1,0 +1,75 @@
+# API and event contracts
+
+## Available now: CMS
+
+| Endpoint | Notes |
+|---|---|
+| `GET /health` | `200 {"status":"ok"}`, or `503 {"status":"unavailable"}` without a database. Reveals nothing else |
+| `GET /jsonapi/node/{type}` | JSON:API 1.1, read-only. Types: `research_report`, `article`, `publication`, `dataset`, `project`, `organisation` |
+| `GET /jsonapi/taxonomy_term/{vocabulary}` | `field_key` is the stable identifier; names may change |
+
+Anonymous callers see published public content. `processing_status` appears only with the permission to view it. Use UUIDs as identifiers, never `nid`.
+
+The proxy sets `X-Correlation-ID` on every response and passes it to the CMS. A value sent by a client is replaced.
+
+## Draft for M2: CMS to engine
+
+Under `/v1`. Breaking changes get a new prefix.
+
+| Endpoint | Purpose | Success |
+|---|---|---|
+| `POST /v1/documents` | Register a published revision. Multipart: `metadata` (JSON) and `file` | `202` with `job_id`; `200` with the existing job if already known |
+| `PATCH /v1/documents/{uuid}` | Change `access_level` or other metadata without reprocessing | `200` |
+| `DELETE /v1/documents/{uuid}` | Remove the document and all derived data. For unpublishing, archiving and deletion | `204`, also when unknown |
+| `POST /v1/documents/{uuid}/reprocess` | Run the latest version again | `202` |
+| `GET /v1/documents/{uuid}/status` | Latest job state | `200` |
+
+```json
+{
+  "schema_version": 1,
+  "document_uuid": "7f1c...",
+  "revision_id": 42,
+  "bundle": "research_report",
+  "title": "...",
+  "access_level": "public",
+  "language": "en",
+  "licence": "CC-BY-4.0",
+  "publication_date": "2025-06-01",
+  "domain": "environment",
+  "countries": ["KE"],
+  "source_url": "https://...",
+  "file": { "name": "report.pdf", "sha256": "...", "bytes": 123456 }
+}
+```
+
+An unknown or missing `access_level` is stored as `restricted`. `source_url` is a citation; the engine never requests it.
+
+**Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content.
+
+### Request signing
+
+| Header | Value |
+|---|---|
+| `X-Nuruiq-Key-Id` | Which secret was used; allows rotation without downtime |
+| `X-Nuruiq-Timestamp` | Unix seconds; rejected outside ±300 s |
+| `X-Nuruiq-Nonce` | 128 random bits; rejected if seen within the time window (Redis `SET NX EX 600`) |
+| `X-Nuruiq-Content-SHA256` | Hash of the exact body |
+| `X-Nuruiq-Signature` | Hex HMAC-SHA256 of: method, path, key id, timestamp, nonce and content hash, joined by `\n` |
+
+Compare in constant time. Verify the signature before parsing the body. A retry uses a new nonce and timestamp.
+
+### Status
+
+`queued`, `processing`, `needs_review`, `completed`, `failed`. The CMS adds `not_submitted` for documents it has never sent. `failed` carries a stable `error_code` and `retryable`, and never a stack trace.
+
+### Errors
+
+RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` and `correlation_id`. The CMS retries `408`, `429`, `5xx` and network errors with exponential backoff and jitter. It does not retry other `4xx`.
+
+## Draft: events inside the engine
+
+`document.registered`, `document.extracted`, `observations.extracted`, `document.indexed`, `document.removed`, `job.failed`. Each has `event_id`, `occurred_at`, `document_uuid`, `document_version_id`, `correlation_id` and `schema_version`. They are Celery task messages, private to the engine. They carry identifiers, not content.
+
+## Draft for M4 and M5: web to engine
+
+`GET /v1/search`, `GET /v1/observations`, `GET /v1/indicators`, `GET /v1/domains/{key}/dashboard`, `POST /v1/answers`. Every observation and every answer includes `sources[]` with document UUID, version, and page or section.

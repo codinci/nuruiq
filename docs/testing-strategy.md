@@ -1,0 +1,39 @@
+# Development and testing strategy
+
+## How work is done
+
+Small vertical slices, each usable and tested. Configuration and contracts change together with the code. For Drupal: change it in the UI, export it, review the YAML diff.
+
+## Layers
+
+| Layer | Question it answers | Now | Later |
+|---|---|---|---|
+| Static | Is it well-formed and typed? | PHPCS (Drupal, DrupalPractice), PHPStan level 6, actionlint | Ruff, mypy, ESLint, tsc |
+| Isolated | Do our rules hold? | PHPUnit kernel tests on SQLite, loading the **exported** configuration | pytest, Vitest |
+| Contract | Do two services agree? | | Shared JSON Schema fixtures, checked on both sides (M2) |
+| System | Does the assembled product work? | `tests/smoke.sh`: through the proxy, on a stack installed from nothing | Playwright, with accessibility checks (M4) |
+| Quality | Are extraction and answers right? | | Labelled sets: precision, recall, citation correctness (M3, M5) |
+| Load | Does it hold up? | | k6 (M7) |
+
+Kernel tests load `config/sync` rather than fixtures of their own, so a wrong permission in the export fails a test.
+
+The system layer is not optional. All 35 kernel tests passed while restricted documents were public on a real installation, because the installer creates a database row that kernel tests do not have.
+
+## Rules
+
+- An access rule needs a test for direct access **and** for a listing.
+- A defect gets a test that fails without the fix.
+- For a security rule, break the rule on purpose once and see the test fail.
+- Record real results in [progress.md](progress.md), including failures and what was not run.
+- Quality metrics are published as measured. A threshold is set after the first measurement.
+
+## Commands
+
+```sh
+docker run --rm nuruiq/cms:dev phpcs
+docker run --rm nuruiq/cms:dev phpstan analyse --no-progress --memory-limit=1G
+docker run --rm nuruiq/cms:dev phpunit
+sh data-intelligence-infrastructure/tests/smoke.sh
+```
+
+The first three test what was copied into the image, so rebuild after a change: `docker compose build cms-init`. The smoke test creates and deletes content whose name starts with `smoke-`.

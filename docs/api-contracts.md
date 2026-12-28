@@ -19,15 +19,10 @@ Under `/v1`. Breaking changes get a new prefix. Only the CMS worker can reach th
 | Endpoint | Purpose | Success |
 |---|---|---|
 | `POST /v1/documents` | Register a published revision. Multipart: `metadata` (JSON) and `file` | `202` with `job_id`; `200` with the existing job if already known |
-| `GET /v1/documents/{uuid}/status` | State of the newest revision | `200`; `404` if never registered |
+| `GET /v1/documents/{uuid}/status` | State of the newest revision | `200`; `404` if the engine does not have it |
+| `DELETE /v1/documents/{uuid}/revisions/{revision_id}` | Withdraw a document: this revision, all before it, and everything derived from them. For unpublishing, archiving, deletion, and a document whose file was taken away | `204`, also when unknown or repeated |
 
-**Not implemented yet** (next in M2). Until then the engine is not told about unpublishing or deletion, and no other service may read from it.
-
-| Endpoint | Purpose | Success |
-|---|---|---|
-| `PATCH /v1/documents/{uuid}` | Change `access_level` or other metadata without reprocessing | `200` |
-| `DELETE /v1/documents/{uuid}` | Remove the document and all derived data. For unpublishing, archiving and deletion | `204`, also when unknown |
-| `POST /v1/documents/{uuid}/reprocess` | Run the latest version again | `202` |
+**Not implemented yet:** `POST /v1/documents/{uuid}/reprocess`, to run the latest version again. Changed metadata, including `access_level`, arrives with a new revision.
 
 ```json
 {
@@ -53,6 +48,8 @@ An unknown or missing `access_level` is stored as `restricted`. `source_url` is 
 
 **Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content. The newest `revision_id` with a different file also gets `409`. If the last job of the newest revision failed with `retryable: true`, sending it again starts a new job and returns `202`.
 
+**Removal.** The engine remembers the highest withdrawn revision and answers `409` with `revision_removed` to that one and all before it, even if it never saw the document. So a registration that was delayed cannot bring back what was withdrawn. A newer revision is accepted, and a removal that arrives after it leaves it alone. The CMS repeats a removal until it gets `204`, whatever else the answer is.
+
 ### Request signing
 
 | Header | Value |
@@ -69,7 +66,7 @@ Compare in constant time. The engine verifies the signature before it reads the 
 
 ### Status
 
-`queued`, `processing`, `needs_review`, `completed`, `failed`. The CMS adds `not_submitted` for documents it has never sent. `failed` carries a stable `error_code` and `retryable`, and never a stack trace.
+`queued`, `processing`, `needs_review`, `completed`, `failed`. The CMS adds `not_submitted` for documents that the engine does not have, and `removing` for those that it still has to delete. `failed` carries a stable `error_code` and `retryable`, and never a stack trace.
 
 ```json
 {

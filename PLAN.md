@@ -21,18 +21,18 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 - [x] Processing status is stored apart from editorial status.
 - [x] Restricted and unpublished documents do not reach the public through pages, files, listings or JSON:API.
 - [x] Automated tests, coding standards and static analysis pass; the CI workflow is written.
-- [ ] CI passes on GitHub. The first runs, on `main`, failed; the fixes are on `feature/m2-ingestion` ([progress](docs/progress.md#first-runs-on-github)).
+- [x] CI passes on GitHub ([progress](docs/progress.md#first-runs-on-github)).
 
 ## M2 Document ingestion
 
-The thin path works: a CSV from publication to stored text. Next, in this order: 6, 5, 7, 8.
+The thin path works: a CSV from publication to stored text. Next, in this order: 5, 7, 8.
 
 1. [x] Engine skeleton: FastAPI, PostgreSQL, Alembic, health check, CI.
 2. [x] Signed `POST /v1/documents`: rejects a bad signature, a stale timestamp and a replayed nonce. The same revision and checksum twice creates one job.
 3. [x] `nuruiq_ingestion` module: publishing writes to an outbox, a worker sends. An engine outage never blocks or fails an editor's save.
 4. [x] Celery and Redis: exponential backoff, time limits, and a visible final failure state.
 5. [ ] Extraction of CSV (done), then DOCX, then PDF, keeping page or section references.
-6. [ ] Updates and restriction reach the engine (done, by publishing a revision). Unpublishing and deletion do too.
+6. [x] Updates, restriction, unpublishing and deletion reach the engine.
 7. [ ] Drupal dashboard: status, errors, retry and reprocess, by permission. (Retry exists as a command.)
 8. [ ] File content is checked against its extension (done for CSV); oversized, encrypted and malformed files fail cleanly.
 

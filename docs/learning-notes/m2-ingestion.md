@@ -64,6 +64,15 @@ The rule now runs in `hook_node_presave`, which every save passes through. The f
 - Checking and acting are two steps, and something can happen in between (*time of check to time of use*). The first version compared with the live revision and then saved. If an editor published a restricted edition at that moment, the late save put the public one back. `SELECT … FOR UPDATE` on the document now makes the second save wait and compare again. Reading through a cache would undo this, so the check reads from the table.
 - Fail towards the safe state, and say so. The save becomes a draft with a message, instead of an exception in the middle of a bulk operation.
 
+## Deleting is harder than adding
+
+A missing row cannot say why it is missing. If the engine simply deleted a document, a registration that was delayed in the network would look like a new one and bring it back. So the engine keeps a *tombstone*: the document's ID and the highest revision that was withdrawn. Everything up to that number is refused, everything above it is a new publication. The same comparison protects in the other direction: a removal that arrives after a new publication touches only the older versions.
+
+- **The sender must remember too.** The first version deleted the outbox row on unpublishing, and with it the only record that the engine had something to forget. The row now stays until the engine confirms. For sending, giving up after ten attempts is right, because a person sees the failure. For removing it is wrong, because nobody looks for a document that should be gone.
+- **Shared files need a lock.** Files are stored under their hash, so two documents can share one. "Does anybody still need it? No? Delete it" is again a check followed by an act, and another document with the same file can arrive in between. Both sides take an *advisory lock* on the hash: a lock on a number that means something only to the application.
+- **Lock in one order.** A worker that stores a result locks its job and then needs the version. A removal that deleted the version first would hold what the worker needs and wait for what the worker holds: a deadlock. It therefore deletes the jobs first.
+- **A database and a disk do not share a transaction.** The rows go first, then the file. If the engine dies in between, a file without a row remains, which an hourly task finds. The other order could leave a row without its file.
+
 ## CSV is not simple
 
 There is no declared encoding or delimiter. The engine tries UTF-8 first, because text in another encoding rarely happens to be valid UTF-8. Windows-1252 accepts almost anything, so success there proves little, and the job carries the warning `encoding_guessed`. In strict mode an unclosed quote is an error; in Python's default mode it would swallow the rest of the file into one cell without a word.
@@ -79,11 +88,13 @@ The delimiter can be undecidable. `1,50;2,50` is two European decimal numbers, o
 5. Which HTTP status codes are worth a retry?
 6. Validation runs in forms, and a hook runs on every save. What belongs in which?
 7. Why is the job committed before the Celery message is sent? What if it were the other way round?
+8. What must a system remember about something it has deleted, and for how long?
+9. When is it right to retry for ever?
 
 ## Exercises
 
 1. **Lose a message.** Stop `redis`, publish a CSV, start it again. Is the document accepted? Who notices the lost message, and when? Follow the `correlation_id` through both logs.
 2. **Kill a worker.** Add `time.sleep(100)` to `extract_csv`, rebuild, publish, and `docker compose kill engine-worker` in the middle. Start it again and watch `attempts` and `lease_until`. How long does recovery take, and which two settings decide that?
 3. **Break the fence.** Remove the `attempts` condition from `_finish()` and find the test that fails.
-4. **Implement `DELETE`.** The [contract](../api-contracts.md) has the endpoint. An unpublish can arrive while the document is being processed, and an old `POST` can arrive after the `DELETE`. Decide what must be remembered about a deleted document.
+4. **Forget the tombstone.** In `jobs.remove()`, delete the `document` row instead of marking it. Which tests fail? Describe the network delay that each one stands for.
 5. **Measure.** Publish a CSV with 500,000 rows. Where does the time go: hashing, transfer, parsing or inserting?

@@ -151,12 +151,12 @@ The repositories became public on 2026-12-28, and CI ran on `main` for the first
 - **CMS:** `composer audit` found security advisories published a few hours earlier for two libraries that Drupal uses. Both are updated. `drupal/core-recommended` still pins the vulnerable HTML parser, so `composer.json` overrides it for now.
 - **Integration:** the check for configuration differences read only stdout, but `dr` writes that message to stderr. The step was wrong, not the configuration.
 
+Both were fixed, and M2 was merged on 2026-12-29. The engine's first run in the integration workflow found one more fault in a test: `echo` in the shell of GitHub's machines turns `\n` inside JSON into a line break, so one document was counted twice.
+
 ### Known limitations
 
-- **The engine is not told when a document is unpublished or deleted.** It keeps the text. Nothing reads from the engine yet ([threat model](threat-model.md#accepted-for-now)).
 - PDF and DOCX end as `failed` with `unsupported_format`.
 - Every new published revision is processed again, even if the file is the same.
-- Files of refused requests stay in the engine's storage. Only the CMS can cause this.
 - Editors see the status but not the reason for a failure; the reason is in Drupal's log. The dashboard will show it.
 - The delimiter is chosen from the first 50 records. A table that becomes ambiguous further down is not noticed.
 - A decimal comma in a file that also separates with commas (`1,5,2,5`) cannot be recognised.
@@ -170,6 +170,41 @@ The repositories became public on 2026-12-28, and CI ran on `main` for the first
 4. Read the text: `docker compose exec postgres psql -U engine -d engine -c "select row_start, row_end, content from section"`.
 5. Rename a PDF to `.csv` and publish it. It ends as `failed`, and `/admin/reports/dblog` says `content_mismatch`.
 
+## M2: removal, 2026-12-29
+
+A document that is archived, unpublished, deleted, or loses its file is deleted from the engine with its text, jobs and file.
+
+### Implemented
+
+- **Engine:** `DELETE /v1/documents/{uuid}/revisions/{revision_id}` ([contract](api-contracts.md#cms-to-engine)). A marker refuses late registrations. Files that no version needs are deleted, at once or by an hourly task; this also covers files of refused requests.
+- **CMS:** the outbox keeps the document until the engine confirms. Removals go first and are repeated for as long as it takes. Editors see the status `removing` until then.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations up and down | Pass |
+| Engine: pytest | 109 tests, pass |
+| CMS: PHPCS, PHPStan level 6 | Pass |
+| CMS: PHPUnit | 82 tests, 489 assertions, pass |
+| Update of an existing installation: engine migration 0002, CMS update 11001 | Pass. That installation held no documents; a test covers the filling of the new column |
+| Smoke test on a stack installed from empty volumes | 54 of 54 pass, then three more times on the same stack |
+
+The new smoke test failed once before that: it looked for the file between the commit and the deletion, which are milliseconds apart. It now waits for the confirmation, as the CMS does.
+
+### Known limitations
+
+- A document that was unpublished before this update is not removed from the engine, because the old outbox had already forgotten it. No released version is affected.
+- Deleting one old revision in the CMS does not remove it from the engine.
+- The marker, an ID and a number, stays for ever.
+
+### Verify by hand
+
+1. Publish a Dataset with a CSV file and wait for `completed`.
+2. Stop the engine with `docker compose stop engine-api`, then archive the document. Its page shows `removing`.
+3. Start it with `docker compose start engine-api`. Within a minute the page shows `not_submitted`.
+4. `docker compose exec postgres psql -U engine -d engine -c "select * from document"` shows the marker, and `select count(*) from section` no text.
+
 ### Outstanding
 
-Unpublishing and deletion first, then DOCX, PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)).
+DOCX, PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)).

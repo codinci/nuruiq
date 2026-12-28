@@ -39,7 +39,9 @@ First version, December 2026. Review it at each milestone.
 
 | Gap | Risk | Planned |
 |---|---|---|
-| **The engine is not told when a document is unpublished or deleted** | It keeps the text. Nothing can read that text today except someone with access to the engine's database | Next in M2, and before anything reads from the engine |
+| A withdrawn document stays in the engine until the CMS worker reaches it, normally for seconds, during an outage for longer | Nothing reads from the engine yet. Later, someone could still find it for that time | M4: readers check with the CMS, or the delay is accepted |
+| Deleting a single old revision in the CMS does not remove it from the engine | The engine keeps earlier published versions until the document is withdrawn | Before anything reads old versions |
+| Backups keep withdrawn documents | A restore brings them back in the engine | M7: compare both sides after a restore |
 | The CMS checks only the file extension | A disguised file is stored, though never executed or served without an access check. The engine rejects a disguised CSV | M2, with DOCX and PDF |
 | Traffic between the CMS worker and the engine is not encrypted | Someone inside that network could read documents, though not alter them | Before the two run on different machines |
 | Python packages are locked with hashes but not scanned for advisories | A known flaw could go unnoticed | M7, with image scanning |
@@ -59,5 +61,5 @@ First version, December 2026. Review it at each milestone.
 | Prompt injection in a document | Document text is data in a delimited block. The model has no tools and no secrets. Output must match a schema, and cited passages must exist. Assume injection will sometimes succeed, and limit what it can achieve |
 | Restricted text leaking through AI answers | Filter by access level inside the retrieval query, before any text reaches the model |
 | Leaks through counts, facets or caches | Same filter on aggregations; the scope is part of every cache key |
-| Access removed but the index is stale | `PATCH` and `DELETE` take priority over new documents; a daily reconciliation compares both sides |
+| Access removed but the index is stale | Removals go before new documents and are never given up (done). A daily reconciliation compares both sides |
 | Invented figures | Every value needs a source span in which that value occurs |

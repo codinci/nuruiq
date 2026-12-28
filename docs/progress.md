@@ -80,10 +80,10 @@ Run on 2026-12-28, after the reviews below, except the two drills, which ran bef
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, `alembic check`, downgrade | Pass |
-| Engine: pytest with a real PostgreSQL and Redis | 90 tests, pass, 4 s |
+| Engine: pytest with a real PostgreSQL and Redis | 91 tests, pass, 4 s |
 | CMS: PHPCS, PHPStan level 6, `composer audit` | Pass. The audit found nine advisories published that day; none after updating two packages |
 | CMS: PHPUnit | 73 tests, 438 assertions, pass, 2 min 25 s |
-| Smoke test on a stack installed from empty volumes | 47 of 47 pass |
+| Smoke test on a stack installed from empty volumes | 48 of 48 pass |
 | `dr config:status` after installation | No differences |
 | Drill: engine API stopped while publishing | Publishing works; completed 16 s after the engine returned |
 | Drill: worker stopped, Redis restarted and its queue lost | Both jobs announced again and completed. The 10-minute wait was shortened by editing the timestamps |
@@ -139,6 +139,8 @@ A check of the new rule alone found three more defects, all confirmed and fixed:
 | High | With empty fields left out at the end of rows, a semicolon file could still be split at commas without a warning | A rival delimiter counts every row it splits |
 
 It also asked for a database update for the new outbox column. There is none, because no released version has the table.
+
+A last check found nothing more in the access rule, and two smaller points, both fixed: a semicolon file in which most rows leave out the last field was still split at commas without a warning, and the smoke test for simultaneous saves could pass on a slow machine without testing anything.
 
 One test failed once and then passed 60 times in a row. The clock of Docker on this machine jumps, once backwards by a second within four minutes, so nothing was due yet. The tests now set the time themselves.
 

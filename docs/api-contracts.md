@@ -48,7 +48,7 @@ An unknown or missing `access_level` is stored as `restricted`. `source_url` is 
 
 **Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content. The newest `revision_id` with a different file also gets `409`. If the last job of the newest revision failed with `retryable: true`, sending it again starts a new job and returns `202`.
 
-**Removal.** The engine remembers the highest withdrawn revision and answers `409` with `revision_removed` to that one and all before it, even if it never saw the document. So a registration that was delayed cannot bring back what was withdrawn. A newer revision is accepted, and a removal that arrives after it leaves it alone. The CMS repeats a removal until it gets `204`, whatever else the answer is.
+**Removal.** The engine remembers the highest withdrawn revision and answers `409` with `revision_removed` to that one and all before it, even if it never saw the document. So a registration that was delayed cannot bring back what was withdrawn. A newer revision is accepted, and a removal that arrives after it leaves it alone. The CMS repeats a removal until it gets `204`, whatever else the answer is, and before it sends a newer revision.
 
 ### Request signing
 

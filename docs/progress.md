@@ -184,17 +184,32 @@ A document that is archived, unpublished, deleted, or loses its file is deleted 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, migrations up and down | Pass |
-| Engine: pytest | 109 tests, pass |
+| Engine: pytest | 111 tests, pass |
 | CMS: PHPCS, PHPStan level 6 | Pass |
-| CMS: PHPUnit | 82 tests, 489 assertions, pass |
-| Update of an existing installation: engine migration 0002, CMS update 11001 | Pass. That installation held no documents; a test covers the filling of the new column |
-| Smoke test on a stack installed from empty volumes | 54 of 54 pass, then three more times on the same stack |
+| CMS: PHPUnit | 85 tests, 515 assertions, pass |
+| Update of an installation with one published and two withdrawn documents | Pass. Before, the engine still had the text of all three; afterwards only the published one, also on disk |
+| Smoke test on a stack installed from empty volumes | 56 of 56 pass, twice |
+| Without the lock on files | `test_file_is_not_deleted_while_another_document_arrives` fails, as it should |
 
 The new smoke test failed once before that: it looked for the file between the commit and the deletion, which are milliseconds apart. It now waits for the confirmation, as the CMS does.
 
+### Review
+
+An independent review ran the engine tests and found six defects, all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | Publishing again cancelled a removal that was still due, so the engine kept the withdrawn edition | The outbox remembers the removal separately and delivers it first |
+| High | After an update the engine kept everything that was withdrawn before it | The update empties the engine and sends the published documents again |
+| High | Deleting the file itself, and not the document, removed nothing | A deleted file withdraws the documents that show it |
+| Medium | An upload that finished at the wrong moment ended the hourly deletion of unused files, and so did one file that could not be deleted | Each file is handled on its own |
+| Medium | The test for two documents with the same file could pass without testing anything | It now forces the order of events |
+| Low | The smoke test deleted the markers of its documents | It leaves the removal to the CMS |
+
 ### Known limitations
 
-- A document that was unpublished before this update is not removed from the engine, because the old outbox had already forgotten it. No released version is affected.
+- The update empties the engine and sends all published documents again, because the old outbox had already forgotten what was withdrawn. Update the engine before the CMS.
+- A file that disappears from the disk, without being deleted in the CMS, is not taken as a withdrawal.
 - Deleting one old revision in the CMS does not remove it from the engine.
 - The marker, an ID and a number, stays for ever.
 

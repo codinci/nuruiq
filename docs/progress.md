@@ -259,13 +259,13 @@ A published DOCX file is stored as text that names its headings, paragraphs and 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, migrations up and down | Pass |
-| Engine: pytest | 225 tests, pass |
+| Engine: pytest | 244 tests, pass |
 | Smoke test on a stack installed from empty volumes | 58 of 58 pass |
 | Update of the previous version, and sending a refused Word file again | Pass |
 | 131 public Word files of the Apache POI project | No crash. 96 read, 17 without text, 15 damaged or against the rules, 2 encrypted, 1 nested too deeply |
 | The same files: every visible piece of text is in the result | Yes, except hidden text, unreadable symbols and reading aids, all with a warning |
-| About 60,000 files damaged or generated at random | Every one ends as text or with a stable error code |
-| The largest file that is accepted, 98 MB of XML | 45 s for text, 68 s for one table, less than 100 MB of memory |
+| More than 100,000 files damaged or generated at random | Every one ends as text or with a stable error code |
+| The largest file that is accepted, 98 MB of XML | 38 s for text, 61 s for one table, less than 100 MB of memory |
 
 The first version followed a style that is based on itself for ever. A hostile test file showed it.
 
@@ -292,11 +292,26 @@ One suggestion was not followed: a mark does not cause `needs_review`. The gap i
 
 Damaging files at random then showed three more crashes. They are fixed and have tests.
 
+A check of the fixes found nine more, also confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | A cell that claims to cover no column was dropped | It covers one |
+| High | Omissions inside floating text boxes left no mark | Only the box itself floats, not its text |
+| High | Shapes and boxes in a line left no mark | They do now |
+| High | Fields without a stored result, such as page numbers, vanished | A mark, except for fields that show nothing |
+| High | Lowered digits, and digits that Unicode cannot raise, looked like normal ones | `needs_review` |
+| High | Content that Word passes over was read as text | Left out, with a mark |
+| Medium | Alternatives inside a format were refused; empty rows before the first text were all kept in memory | Accepted; only their width is kept, up to a limit |
+| Low | Changes in an alternative that is not used asked for a review | Ignored |
+
+Six of the nine had one cause: something visible between two digits was dropped. So every element that Word allows inside a line was put between `1` and `2`. Now only invisible ones, such as bookmarks, give `12`. This also led to the rules for crossed-out text, hidden rows and reversed text.
+
 ### Known limitations
 
 - Footnotes, endnotes, headers, footers, comments, pictures, charts and equations are not read. All but headers, footers and comments leave a warning.
 - Automatic numbers of headings and lists are not in the text, because Word computes them.
-- Hidden or raised text is recognised by its own format, not if only a style says so.
+- Hidden, raised or crossed-out text is recognised by its own format, not if only a style says so. Text hidden by its colour is read.
 - Characters of the font *Symbol* become `�`, also the common `µ` and `°`.
 
 ### Verify by hand

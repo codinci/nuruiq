@@ -87,7 +87,7 @@ A `.docx` is a ZIP archive of XML. It holds instructions for drawing a document,
 - **10³ becomes 103.** The raised 3 is ordinary text with a format. The engine writes `10³`.
 - **µg becomes mg.** Old files store `m` in the font *Symbol*, which draws `µ`. The engine cannot know every font, so it writes `�`. A visible gap is better than a plausible wrong unit.
 - **Old and new text are both there** while changes are tracked. The engine reads the new text and asks for a review.
-- **What is left out must leave a gap.** `1`, a chart and `2` once became `12`. Dropping something is safe only if the rest cannot close the gap.
+- **What is left out must leave a gap.** `1`, a chart and `2` once became `12`. Dropping something is safe only if the rest cannot close the gap. Fixing the reported examples was not enough, because the next review found six more of the same kind. Putting *every* possible element between `1` and `2` settled it: test the rule, not the example.
 - **Text appears twice.** A text box is stored once for new programs and once for old ones.
 - **Some text is invisible.** Whoever reads the document never sees it, so it must not become a fact, or an instruction to a language model.
 

@@ -184,7 +184,7 @@ A document that is archived, unpublished, deleted, or loses its file is deleted 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, migrations up and down | Pass |
-| Engine: pytest | 113 tests, pass |
+| Engine: pytest | 114 tests, pass |
 | CMS: PHPCS, PHPStan level 6 | Pass |
 | CMS: PHPUnit | 87 tests, 521 assertions, pass |
 | Update of an installation with one published and two withdrawn documents, in the [documented order](deployment.md#document-processing) | Pass. Before, the engine still had the text of all three; afterwards only the published one, also on disk |
@@ -223,6 +223,8 @@ A third check confirmed all of these but one, and found one more:
 |---|---|---|
 | High | Repeating the update of the CMS did not help if it had stopped inside one Drupal call. It then ended normally, and the worker failed on every document | The update fills the column in separate steps and makes it required last |
 | Medium | In a very large store, the hourly deletion of unused files could run out of time at the same place every hour | It starts elsewhere each time |
+
+A fourth check confirmed both, and found that the second fix let one unreadable directory stop the whole task. It now skips such a directory and reports it.
 
 ### Known limitations
 

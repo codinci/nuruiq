@@ -29,5 +29,5 @@ Alternatives considered: everything in Drupal with queue workers (simplest to ru
 ## Exercises
 
 1. In the [ingestion contract](../api-contracts.md), remove the nonce. Describe a request sequence that now does harm. Is `DELETE` affected? Is `POST /documents`?
-2. An editor publishes revision 5 and at once restricts the document. The `PATCH` arrives before the `POST`. What should the engine do? Write the rule, then check whether the contract covers it. (It does not say so explicitly. Propose the wording.)
+2. An editor publishes revision 5 and at once restricts the document. The restricted revision 6 arrives before revision 5. What should the engine do? Write the rule, then check whether the contract covers it.
 3. Estimate the PostgreSQL size for 10,000 reports of 80 pages. State your assumptions.

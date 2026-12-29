@@ -151,12 +151,12 @@ The repositories became public on 2026-12-28, and CI ran on `main` for the first
 - **CMS:** `composer audit` found security advisories published a few hours earlier for two libraries that Drupal uses. Both are updated. `drupal/core-recommended` still pins the vulnerable HTML parser, so `composer.json` overrides it for now.
 - **Integration:** the check for configuration differences read only stdout, but `dr` writes that message to stderr. The step was wrong, not the configuration.
 
+Both were fixed, and M2 was merged on 2026-12-29. The engine's first run in the integration workflow found one more fault in a test: `echo` in the shell of GitHub's machines turns `\n` inside JSON into a line break, so one document was counted twice.
+
 ### Known limitations
 
-- **The engine is not told when a document is unpublished or deleted.** It keeps the text. Nothing reads from the engine yet ([threat model](threat-model.md#accepted-for-now)).
 - PDF and DOCX end as `failed` with `unsupported_format`.
 - Every new published revision is processed again, even if the file is the same.
-- Files of refused requests stay in the engine's storage. Only the CMS can cause this.
 - Editors see the status but not the reason for a failure; the reason is in Drupal's log. The dashboard will show it.
 - The delimiter is chosen from the first 50 records. A table that becomes ambiguous further down is not noticed.
 - A decimal comma in a file that also separates with commas (`1,5,2,5`) cannot be recognised.
@@ -170,6 +170,76 @@ The repositories became public on 2026-12-28, and CI ran on `main` for the first
 4. Read the text: `docker compose exec postgres psql -U engine -d engine -c "select row_start, row_end, content from section"`.
 5. Rename a PDF to `.csv` and publish it. It ends as `failed`, and `/admin/reports/dblog` says `content_mismatch`.
 
+## M2: removal, 2026-12-29
+
+A document that is archived, unpublished, deleted, or loses its file is deleted from the engine with its text, jobs and file.
+
+### Implemented
+
+- **Engine:** `DELETE /v1/documents/{uuid}/revisions/{revision_id}` ([contract](api-contracts.md#cms-to-engine)). A marker refuses late registrations. Files that no version needs are deleted, at once or by an hourly task; this also covers files of refused requests.
+- **CMS:** the outbox keeps the document until the engine confirms. Removals go first and are repeated for as long as it takes. Editors see the status `removing` until then.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations up and down | Pass |
+| Engine: pytest | 114 tests, pass |
+| CMS: PHPCS, PHPStan level 6 | Pass |
+| CMS: PHPUnit | 87 tests, 521 assertions, pass |
+| Update of an installation with one published and two withdrawn documents, in the [documented order](deployment.md#document-processing) | Pass. Before, the engine still had the text of all three; afterwards only the published one, also on disk |
+| Update of the CMS that had been interrupted after its first statement, on MariaDB | Pass. All documents get their UUID, the row of a deleted one goes, and the rest are processed |
+| Smoke test on a stack installed from empty volumes | 56 of 56 pass |
+| Without the lock on files | `test_file_is_not_deleted_while_another_document_arrives` fails, as it should |
+
+The new smoke test failed once before that: it looked for the file between the commit and the deletion, which are milliseconds apart. It now waits for the confirmation, as the CMS does.
+
+### Review
+
+An independent review ran the engine tests and found six defects, all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | Publishing again cancelled a removal that was still due, so the engine kept the withdrawn edition | The outbox remembers the removal separately and delivers it first |
+| High | After an update the engine kept everything that was withdrawn before it | The update empties the engine and sends the published documents again |
+| High | Deleting the file itself, and not the document, removed nothing | A deleted file withdraws the documents that show it |
+| Medium | An upload that finished at the wrong moment ended the hourly deletion of unused files, and so did one file that could not be deleted | Each file is handled on its own |
+| Medium | The test for two documents with the same file could pass without testing anything | It now forces the order of events |
+| Low | The smoke test deleted the markers of its documents | It leaves the removal to the CMS |
+
+A check of these fixes found five more, also confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | A withdrawal could still get lost during the update, if the old worker kept running | The update instructions stop it first. Nothing enforces this |
+| High | A worker that had been stuck for minutes could undo part of a newer withdrawal | Its repairs count only if the outbox row has not changed since |
+| Medium | An interrupted update of the CMS could not be repeated | It can now |
+| Medium | A smoke test that failed at one point left the worker stopped | It is started again in any case |
+| Low | The new test for shared files could still pass on a slow machine without testing anything | It waits until the database reports the lock |
+
+A third check confirmed all of these but one, and found one more:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | Repeating the update of the CMS did not help if it had stopped inside one Drupal call. It then ended normally, and the worker failed on every document | The update fills the column in separate steps and makes it required last |
+| Medium | In a very large store, the hourly deletion of unused files could run out of time at the same place every hour | It starts elsewhere each time |
+
+A fourth check confirmed both, and found that the second fix let one unreadable directory stop the whole task. It now skips such a directory and reports it.
+
+### Known limitations
+
+- The update empties the engine and sends all published documents again, because the old outbox had already forgotten what was withdrawn. The order matters ([deployment](deployment.md#document-processing)).
+- A file that disappears from the disk, without being deleted in the CMS, is not taken as a withdrawal.
+- Deleting one old revision in the CMS does not remove it from the engine.
+- The marker, an ID and a number, stays for ever.
+
+### Verify by hand
+
+1. Publish a Dataset with a CSV file and wait for `completed`.
+2. Stop the engine with `docker compose stop engine-api`, then archive the document. Its page shows `removing`.
+3. Start it with `docker compose start engine-api`. Within a minute the page shows `not_submitted`.
+4. `docker compose exec postgres psql -U engine -d engine -c "select * from document"` shows the marker, and `select count(*) from section` no text.
+
 ### Outstanding
 
-Unpublishing and deletion first, then DOCX, PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)).
+DOCX, PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)).

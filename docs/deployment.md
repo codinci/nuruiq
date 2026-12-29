@@ -50,6 +50,14 @@ CMS_CONFIG_IMPORT=true docker compose up -d --build   # discards unexported conf
 | Send certain documents, also ones published before M2 | `docker compose exec cms dr nuruiq:ingest:retry 12 15` |
 | Find a document's request in all logs | Search for the `correlation_id` |
 
+**Update from the first version of the engine** (before removals existed). The engine starts empty and receives all published documents again. Stop the old worker first, or it could deliver a document whose withdrawal the old CMS then forgets:
+
+```sh
+docker compose stop cms-worker
+docker compose up -d --build --wait engine-api   # deletes what the engine holds
+docker compose up -d --build                     # updates the CMS, then starts the worker
+```
+
 **Rotate the key** without an interruption: give the engine both, `ENGINE_INGESTION_KEYS=cms:OLD,cms2:NEW`; switch the CMS worker to `cms2`; then remove the old one. The Compose file has a single key, so locally just change it and restart.
 
 ## Before a production deployment

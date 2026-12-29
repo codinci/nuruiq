@@ -58,6 +58,8 @@ docker compose up -d --build --wait engine-api   # deletes what the engine holds
 docker compose up -d --build                     # updates the CMS, then starts the worker
 ```
 
+**After an update that adds a file format,** run `docker compose exec cms dr nuruiq:ingest:retry`. It sends the documents again that failed with `unsupported_format`.
+
 **Rotate the key** without an interruption: give the engine both, `ENGINE_INGESTION_KEYS=cms:OLD,cms2:NEW`; switch the CMS worker to `cms2`; then remove the old one. The Compose file has a single key, so locally just change it and restart.
 
 ## Before a production deployment

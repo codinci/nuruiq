@@ -33,6 +33,7 @@ First version, December 2026. Review it at each milestone.
 | SSRF through a document's URL | The engine never fetches a URL, and has no route out | Smoke test: no internet access |
 | Engine told that a restricted document is public | The rule that guards the page also fills the metadata; anything but `public` becomes `restricted` on both sides; a late old revision cannot restore its level | PHPUnit, pytest, smoke test |
 | Disguised or malformed CSV | Content is checked; strict parsing; limits on size, rows, columns, cell and record length, and time; read-only container without capabilities | pytest |
+| Hostile Word file: decompression bomb, entities, external files, endless nesting | Unpacked bytes are counted, not believed; any XML document type is refused; limits on depth, columns, record length, time and memory per process; no internet access | pytest; the public test files of Apache POI |
 | Vulnerable PHP packages | `composer audit` in CI | Failed on 2026-12-28 for `masterminds/html5` and `egulias/email-validator`; both updated the same day |
 
 ## Accepted for now
@@ -42,7 +43,7 @@ First version, December 2026. Review it at each milestone.
 | A withdrawn document stays in the engine until the CMS worker reaches it, normally for seconds, during an outage for longer | Nothing reads from the engine yet. Later, someone could still find it for that time | M4: readers check with the CMS, or the delay is accepted |
 | Deleting a single old revision in the CMS does not remove it from the engine | The engine keeps earlier published versions until the document is withdrawn | Before anything reads old versions |
 | Backups keep withdrawn documents | A restore brings them back in the engine | M7: compare both sides after a restore |
-| The CMS checks only the file extension | A disguised file is stored, though never executed or served without an access check. The engine rejects a disguised CSV | M2, with DOCX and PDF |
+| The CMS checks only the file extension | A disguised file is stored, though never executed or served without an access check. The engine rejects a disguised CSV or DOCX | M2, with PDF |
 | Traffic between the CMS worker and the engine is not encrypted | Someone inside that network could read documents, though not alter them | Before the two run on different machines |
 | Python packages are locked with hashes but not scanned for advisories | A known flaw could go unnoticed | M7, with image scanning |
 | No malware scan | Staff could download an infected file | M2: decide on ClamAV, which needs about 1 GB of memory |
@@ -56,7 +57,7 @@ First version, December 2026. Review it at each milestone.
 
 | Threat | Design |
 |---|---|
-| Hostile PDF or DOCX: decompression bomb, external XML entities, endless parsing | Separate worker with no internet access, time, memory and page limits, safe XML parsing |
+| Hostile PDF: decompression bomb, endless parsing | Separate worker with no internet access, time, memory and page limits |
 | Formulas in exported CSV | Escape cells that start with `=`, `+`, `-` or `@` |
 | Prompt injection in a document | Document text is data in a delimited block. The model has no tools and no secrets. Output must match a schema, and cited passages must exist. Assume injection will sometimes succeed, and limit what it can achieve |
 | Restricted text leaking through AI answers | Filter by access level inside the retrieval query, before any text reaches the model |

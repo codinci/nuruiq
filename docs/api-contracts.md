@@ -79,9 +79,11 @@ Compare in constant time. The engine verifies the signature before it reads the 
 
 | `error_code` | Meaning |
 |---|---|
-| `unsupported_format` | No extractor for this extension yet |
+| `unsupported_format` | No extractor for this extension yet. Retryable, because a later version may have one |
 | `content_mismatch` | The content is not what the extension says |
 | `malformed_file`, `empty_document`, `too_large` | The file cannot be used as it is |
+| `encrypted_file` | The file needs a password |
+| `no_text` | There is nothing to read, as in a scanned document |
 | `timeout`, `internal_error`, `worker_lost` | Retryable |
 
 `warnings` can hold:
@@ -90,6 +92,16 @@ Compare in constant time. The engine verifies the signature before it reads the 
 |---|---|
 | `encoding_guessed` | The text was not valid Unicode and was read as Windows-1252 |
 | `delimiter_ambiguous` | The table can be read in more than one way, for example `1,50;2,50`, or its first row has fewer fields than the others, as with a title above the table. The status is `needs_review`, and the text must not be used until a person has decided |
+| `tracked_changes` | A Word file has changes that nobody has accepted or refused, in its text or its format. It is read as if all were accepted. The status is `needs_review` |
+| `shifted_text` | Digits are not in line with the others and Unicode has no character for that, or they are shown in reverse. So `103` might be 10³. The status is `needs_review` |
+| `struck_text` | Text is crossed out. The status is `needs_review` |
+| `text_box_moved` | The text of a box that stood in a line follows after its paragraph |
+| `merged_cells` | A value that covers several cells of a table is in the first one; the others are empty |
+| `nested_table` | A table inside a cell or text box became plain text there |
+| `hidden_text` | Text that Word does not show was left out |
+| `equations_omitted`, `fields_omitted`, `symbols_unreadable`, `notes_omitted`, `graphics_omitted`, `embedded_file_omitted`, `extension_omitted`, `reading_aids_omitted` | Equations, fields without a stored result, characters of symbol fonts, footnotes and endnotes, pictures and charts, inserted files, content of newer programs, or the reading above East Asian characters were left out |
+
+The character `�` marks each place in a line of text where something is missing. So `1`, a formula and `2` become `1�2`, which is not a number, and need no review. Only what lies beside the text leaves no mark, such as a floating picture.
 
 ### Errors
 

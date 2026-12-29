@@ -242,4 +242,90 @@ A fourth check confirmed both, and found that the second fix let one unreadable 
 
 ### Outstanding
 
-DOCX, PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)).
+PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)). DOCX followed [below](#m2-word-files-2026-12-29).
+
+## M2: Word files, 2026-12-29
+
+A published DOCX file is stored as text that names its headings, paragraphs and table rows.
+
+### Implemented
+
+- **Engine:** `docx.py` reads Word files as a stream with the Python standard library. Migration `0003` adds blocks and headings to `section`. Each worker process has a memory limit of 256 MB.
+- What cannot be read leaves a [warning](api-contracts.md#status), and the character `�` where it stood between other text. Tracked changes end as `needs_review`.
+- A file whose format is not supported yet can be sent again after an update ([deployment](deployment.md#document-processing)).
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations up and down | Pass |
+| Engine: pytest | 257 tests, pass |
+| Smoke test on a stack installed from empty volumes | 58 of 58 pass |
+| Update of the previous version, and sending a refused Word file again | Pass |
+| 131 public Word files of the Apache POI project | No crash. 96 read, 17 without text, 15 damaged or against the rules, 2 encrypted, 1 nested too deeply |
+| The same files: every visible piece of text is in the result | Yes, except hidden text, unreadable symbols and reading aids, all with a warning |
+| More than 100,000 files damaged or generated at random | Every one ends as text or with a stable error code |
+| The largest file that is accepted, 98 MB of XML | 38 s for text, 61 s for one table, less than 100 MB of memory |
+
+The first version followed a style that is based on itself for ever. A hostile test file showed it.
+
+### Review
+
+An independent review found twelve defects, all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | Four kinds of damaged files crashed the parser and were tried five times | Structure and encoding are checked; damage is a lasting error |
+| High | Long circles of styles took time that grows with the square of their number | Each style is resolved once |
+| High | `1`, a chart, `2` became `12` | A mark stands for whatever is left out of a line |
+| High | Content for newer programs was dropped together with its readable alternative | The first alternative that the engine understands is read |
+| High | Text boxes on hidden text were read | Hidden text hides what hangs on it |
+| High | Digits moved up by hand looked like normal ones | `needs_review` |
+| Medium | Deleted cells and paragraph ends stayed; changes of format were ignored | Read as if accepted; `needs_review` |
+| Medium | Text in forbidden places was dropped, and two bodies were joined | Refused, as Word does |
+| Medium | Wide nested tables exceeded the limits | Separators and empty cells count too |
+| Medium | A section could name the wrong heading, and an empty table had a number | A section ends at the next heading of the same level; empty tables are not counted |
+| Medium | Some characters in the font *Symbol* were kept | All become `�` |
+| Low | The database accepted half a range, and a downgrade left tables without a source | Both ends are required; a downgrade removes Word sections and marks their jobs as failed |
+
+One suggestion was not followed: a mark does not cause `needs_review`. The gap is visible and cannot be taken for a value, while nearly every report with a picture or a footnote would wait for a person.
+
+Damaging files at random then showed three more crashes. They are fixed and have tests.
+
+A check of the fixes found nine more, also confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | A cell that claims to cover no column was dropped | It covers one |
+| High | Omissions inside floating text boxes left no mark | Only the box itself floats, not its text |
+| High | Shapes and boxes in a line left no mark | They do now |
+| High | Fields without a stored result, such as page numbers, vanished | A mark, except for fields that show nothing |
+| High | Lowered digits, and digits that Unicode cannot raise, looked like normal ones | `needs_review` |
+| High | Content that Word passes over was read as text | Left out, with a mark |
+| Medium | Alternatives inside a format were refused; empty rows before the first text were all kept in memory | Accepted; only their width is kept, up to a limit |
+| Low | Changes in an alternative that is not used asked for a review | Ignored |
+
+Six of the nine had one cause: something visible between two digits was dropped. So every element that Word allows inside a line was put between `1` and `2`. Now only invisible ones, such as bookmarks, give `12`. This also led to the rules for crossed-out text, hidden rows and reversed text.
+
+A third check found four more, three of them in the new handling of fields: overlapping fields crashed, the instruction of a field could be read as text, and an unused alternative could silence a field. The engine now separates the instruction of a field from its result. The fourth: wide empty rows could fill the memory; their cells are now limited.
+
+A fourth check found two more, both confirmed: a field in a text box could reach into the text around it, and thousands of nested fields took time that grows with the square of their number. Each box now has its own fields, and nesting is limited. Sixteen kinds of content, measured at two sizes, now take time in proportion to their size.
+
+A fifth check found that the text of a box still counted as the result of a field around it, so that `1`, an unread page number and `2` became `12`; and that exactly 100 nested fields were refused, although 100 are allowed. Both are fixed. The rule itself is now tested: a floating box never changes the text around it, whatever it contains. More than 14,000 random pairs of documents, with and without a box, confirm it, and the same test finds the defect in the earlier version.
+
+### Known limitations
+
+- Footnotes, endnotes, headers, footers, comments, pictures, charts and equations are not read. All but headers, footers and comments leave a warning.
+- Automatic numbers of headings and lists are not in the text, because Word computes them.
+- Hidden, raised or crossed-out text is recognised by its own format, not if only a style says so. Text hidden by its colour is read.
+- Characters of the font *Symbol* become `�`, also the common `µ` and `°`.
+
+### Verify by hand
+
+1. Publish a document with a DOCX file that has headings and a table. Wait for `completed`.
+2. `docker compose exec postgres psql -U engine -d engine -c "select headings, block_start, row_start, left(content, 60) from section"` shows the headings and places.
+3. Turn on "Track Changes" in Word, change a number, and publish the file. The status is `needs_review`.
+
+### Outstanding
+
+PDF, the dashboard and file checks in the CMS ([PLAN.md](../PLAN.md#m2-document-ingestion)).

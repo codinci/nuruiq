@@ -259,7 +259,7 @@ A published DOCX file is stored as text that names its headings, paragraphs and 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, migrations up and down | Pass |
-| Engine: pytest | 255 tests, pass |
+| Engine: pytest | 257 tests, pass |
 | Smoke test on a stack installed from empty volumes | 58 of 58 pass |
 | Update of the previous version, and sending a refused Word file again | Pass |
 | 131 public Word files of the Apache POI project | No crash. 96 read, 17 without text, 15 damaged or against the rules, 2 encrypted, 1 nested too deeply |
@@ -310,6 +310,8 @@ Six of the nine had one cause: something visible between two digits was dropped.
 A third check found four more, three of them in the new handling of fields: overlapping fields crashed, the instruction of a field could be read as text, and an unused alternative could silence a field. The engine now separates the instruction of a field from its result. The fourth: wide empty rows could fill the memory; their cells are now limited.
 
 A fourth check found two more, both confirmed: a field in a text box could reach into the text around it, and thousands of nested fields took time that grows with the square of their number. Each box now has its own fields, and nesting is limited. Sixteen kinds of content, measured at two sizes, now take time in proportion to their size.
+
+A fifth check found that the text of a box still counted as the result of a field around it, so that `1`, an unread page number and `2` became `12`; and that exactly 100 nested fields were refused, although 100 are allowed. Both are fixed. The rule itself is now tested: a floating box never changes the text around it, whatever it contains. More than 14,000 random pairs of documents, with and without a box, confirm it, and the same test finds the defect in the earlier version.
 
 ### Known limitations
 

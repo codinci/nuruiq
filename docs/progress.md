@@ -259,7 +259,7 @@ A published DOCX file is stored as text that names its headings, paragraphs and 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, migrations up and down | Pass |
-| Engine: pytest | 251 tests, pass |
+| Engine: pytest | 255 tests, pass |
 | Smoke test on a stack installed from empty volumes | 58 of 58 pass |
 | Update of the previous version, and sending a refused Word file again | Pass |
 | 131 public Word files of the Apache POI project | No crash. 96 read, 17 without text, 15 damaged or against the rules, 2 encrypted, 1 nested too deeply |
@@ -308,6 +308,8 @@ A check of the fixes found nine more, also confirmed:
 Six of the nine had one cause: something visible between two digits was dropped. So every element that Word allows inside a line was put between `1` and `2`. Now only invisible ones, such as bookmarks, give `12`. This also led to the rules for crossed-out text, hidden rows and reversed text.
 
 A third check found four more, three of them in the new handling of fields: overlapping fields crashed, the instruction of a field could be read as text, and an unused alternative could silence a field. The engine now separates the instruction of a field from its result. The fourth: wide empty rows could fill the memory; their cells are now limited.
+
+A fourth check found two more, both confirmed: a field in a text box could reach into the text around it, and thousands of nested fields took time that grows with the square of their number. Each box now has its own fields, and nesting is limited. Sixteen kinds of content, measured at two sizes, now take time in proportion to their size.
 
 ### Known limitations
 

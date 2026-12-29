@@ -87,6 +87,7 @@ A `.docx` is a ZIP archive of XML. It holds instructions for drawing a document,
 - **10³ becomes 103.** The raised 3 is ordinary text with a format. The engine writes `10³`.
 - **µg becomes mg.** Old files store `m` in the font *Symbol*, which draws `µ`. The engine cannot know every font, so it writes `�`. A visible gap is better than a plausible wrong unit.
 - **Old and new text are both there** while changes are tracked. The engine reads the new text and asks for a review.
+- **What is left out must leave a gap.** `1`, a chart and `2` once became `12`. Dropping something is safe only if the rest cannot close the gap.
 - **Text appears twice.** A text box is stored once for new programs and once for old ones.
 - **Some text is invisible.** Whoever reads the document never sees it, so it must not become a fact, or an instruction to a language model.
 
@@ -94,7 +95,7 @@ A `.docx` is a ZIP archive of XML. It holds instructions for drawing a document,
 
 **Read twice, store once.** The first pass finds every problem, and the second writes sections. That costs time but keeps the memory flat, and nothing half-read reaches the database.
 
-A test had a style that is based on itself. The first version followed it for ever: its guard counted a set that never grew. Hostile test data found a mistake that ordinary files never would have.
+A test had a style that is based on itself. The first version followed it for ever: its guard counted a set that never grew. Hostile test data found a mistake that ordinary files never would have. Later, a script that damages files at random (*fuzzing*) found three crashes that a careful reviewer had missed. It needs no expected results, only a rule that must always hold: text or a known error, never a crash.
 
 ## Interview questions
 

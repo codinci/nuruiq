@@ -259,14 +259,38 @@ A published DOCX file is stored as text that names its headings, paragraphs and 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, migrations up and down | Pass |
-| Engine: pytest | 182 tests, pass |
+| Engine: pytest | 225 tests, pass |
 | Smoke test on a stack installed from empty volumes | 58 of 58 pass |
 | Update of the previous version, and sending a refused Word file again | Pass |
-| 131 public Word files of the Apache POI project | No crash. 97 read, 17 without text, 14 damaged or with forbidden XML, 2 encrypted, 1 nested too deeply |
-| The same files: every visible piece of text is in the result | Yes, except hidden text and unreadable symbols, both with a warning |
-| The largest file that is accepted, 98 MB of XML | 56 s for text, 69 s for one table, less than 100 MB of memory |
+| 131 public Word files of the Apache POI project | No crash. 96 read, 17 without text, 15 damaged or against the rules, 2 encrypted, 1 nested too deeply |
+| The same files: every visible piece of text is in the result | Yes, except hidden text, unreadable symbols and reading aids, all with a warning |
+| About 60,000 files damaged or generated at random | Every one ends as text or with a stable error code |
+| The largest file that is accepted, 98 MB of XML | 45 s for text, 68 s for one table, less than 100 MB of memory |
 
 The first version followed a style that is based on itself for ever. A hostile test file showed it.
+
+### Review
+
+An independent review found twelve defects, all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | Four kinds of damaged files crashed the parser and were tried five times | Structure and encoding are checked; damage is a lasting error |
+| High | Long circles of styles took time that grows with the square of their number | Each style is resolved once |
+| High | `1`, a chart, `2` became `12` | A mark stands for whatever is left out of a line |
+| High | Content for newer programs was dropped together with its readable alternative | The first alternative that the engine understands is read |
+| High | Text boxes on hidden text were read | Hidden text hides what hangs on it |
+| High | Digits moved up by hand looked like normal ones | `needs_review` |
+| Medium | Deleted cells and paragraph ends stayed; changes of format were ignored | Read as if accepted; `needs_review` |
+| Medium | Text in forbidden places was dropped, and two bodies were joined | Refused, as Word does |
+| Medium | Wide nested tables exceeded the limits | Separators and empty cells count too |
+| Medium | A section could name the wrong heading, and an empty table had a number | A section ends at the next heading of the same level; empty tables are not counted |
+| Medium | Some characters in the font *Symbol* were kept | All become `�` |
+| Low | The database accepted half a range, and a downgrade left tables without a source | Both ends are required; a downgrade removes Word sections and marks their jobs as failed |
+
+One suggestion was not followed: a mark does not cause `needs_review`. The gap is visible and cannot be taken for a value, while nearly every report with a picture or a footnote would wait for a person.
+
+Damaging files at random then showed three more crashes. They are fixed and have tests.
 
 ### Known limitations
 

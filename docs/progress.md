@@ -184,10 +184,11 @@ A document that is archived, unpublished, deleted, or loses its file is deleted 
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, migrations up and down | Pass |
-| Engine: pytest | 111 tests, pass |
+| Engine: pytest | 113 tests, pass |
 | CMS: PHPCS, PHPStan level 6 | Pass |
-| CMS: PHPUnit | 86 tests, 517 assertions, pass |
+| CMS: PHPUnit | 87 tests, 521 assertions, pass |
 | Update of an installation with one published and two withdrawn documents, in the [documented order](deployment.md#document-processing) | Pass. Before, the engine still had the text of all three; afterwards only the published one, also on disk |
+| Update of the CMS that had been interrupted after its first statement, on MariaDB | Pass. All documents get their UUID, the row of a deleted one goes, and the rest are processed |
 | Smoke test on a stack installed from empty volumes | 56 of 56 pass |
 | Without the lock on files | `test_file_is_not_deleted_while_another_document_arrives` fails, as it should |
 
@@ -215,6 +216,13 @@ A check of these fixes found five more, also confirmed:
 | Medium | An interrupted update of the CMS could not be repeated | It can now |
 | Medium | A smoke test that failed at one point left the worker stopped | It is started again in any case |
 | Low | The new test for shared files could still pass on a slow machine without testing anything | It waits until the database reports the lock |
+
+A third check confirmed all of these but one, and found one more:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | Repeating the update of the CMS did not help if it had stopped inside one Drupal call. It then ended normally, and the worker failed on every document | The update fills the column in separate steps and makes it required last |
+| Medium | In a very large store, the hourly deletion of unused files could run out of time at the same place every hour | It starts elsewhere each time |
 
 ### Known limitations
 

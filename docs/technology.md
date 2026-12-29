@@ -26,7 +26,8 @@ No contributed Drupal modules are installed.
 
 | Component | Version seen | Licence | Assessment |
 |---|---|---|---|
-| pypdf, pdfplumber, python-docx | 7.4.2, 0.11.11, 1.2.0 | BSD, MIT, MIT | Preferred for extraction |
+| pypdf, pdfplumber | 7.4.2, 0.11.11 | BSD, MIT | Preferred for PDF |
+| python-docx | 1.2.0 | MIT | Not used. It loads the whole document into memory, and leaves out tracked changes and text boxes without saying so. The Python standard library is enough |
 | **PyMuPDF** | 2.3 | **AGPL or commercial** | Avoid: it would put its terms on the whole engine |
 | OpenSearch | 3.10.1 | Apache-2.0 | Good, but the largest consumer of memory |
 | Ollama | 0.40.26 on the host | MIT | Installed, with no models. Model licences vary; check each |

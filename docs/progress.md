@@ -242,4 +242,45 @@ A fourth check confirmed both, and found that the second fix let one unreadable 
 
 ### Outstanding
 
-DOCX, PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)).
+PDF and the dashboard ([PLAN.md](../PLAN.md#m2-document-ingestion)). DOCX followed [below](#m2-word-files-2026-12-29).
+
+## M2: Word files, 2026-12-29
+
+A published DOCX file is stored as text that names its headings, paragraphs and table rows.
+
+### Implemented
+
+- **Engine:** `docx.py` reads Word files as a stream with the Python standard library. Migration `0003` adds blocks and headings to `section`. Each worker process has a memory limit of 256 MB.
+- What cannot be read leaves a [warning](api-contracts.md#status), and the character `�` where it stood between other text. Tracked changes end as `needs_review`.
+- A file whose format is not supported yet can be sent again after an update ([deployment](deployment.md#document-processing)).
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations up and down | Pass |
+| Engine: pytest | 182 tests, pass |
+| Smoke test on a stack installed from empty volumes | 58 of 58 pass |
+| Update of the previous version, and sending a refused Word file again | Pass |
+| 131 public Word files of the Apache POI project | No crash. 97 read, 17 without text, 14 damaged or with forbidden XML, 2 encrypted, 1 nested too deeply |
+| The same files: every visible piece of text is in the result | Yes, except hidden text and unreadable symbols, both with a warning |
+| The largest file that is accepted, 98 MB of XML | 56 s for text, 69 s for one table, less than 100 MB of memory |
+
+The first version followed a style that is based on itself for ever. A hostile test file showed it.
+
+### Known limitations
+
+- Footnotes, endnotes, headers, footers, comments, pictures, charts and equations are not read. All but headers, footers and comments leave a warning.
+- Automatic numbers of headings and lists are not in the text, because Word computes them.
+- Hidden or raised text is recognised by its own format, not if only a style says so.
+- Characters of the font *Symbol* become `�`, also the common `µ` and `°`.
+
+### Verify by hand
+
+1. Publish a document with a DOCX file that has headings and a table. Wait for `completed`.
+2. `docker compose exec postgres psql -U engine -d engine -c "select headings, block_start, row_start, left(content, 60) from section"` shows the headings and places.
+3. Turn on "Track Changes" in Word, change a number, and publish the file. The status is `needs_review`.
+
+### Outstanding
+
+PDF, the dashboard and file checks in the CMS ([PLAN.md](../PLAN.md#m2-document-ingestion)).

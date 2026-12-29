@@ -80,6 +80,22 @@ There is no declared encoding or delimiter. The engine tries UTF-8 first, becaus
 
 The delimiter can be undecidable. `1,50;2,50` is two European decimal numbers, or the three fields `1`, `50;2` and `50`. Both split every row evenly. The first version took the reading with more columns and silently destroyed the numbers. Now such a job ends as `needs_review`, with the reading it used on record. The same happens when the first row has fewer fields than the rest: it may be a title, or a header that shows that the wrong delimiter won. When a program cannot know, it should say so.
 
+## A Word file is a program's memory, not a page
+
+A `.docx` is a ZIP archive of XML. It holds instructions for drawing a document, so reading only its text elements gives wrong answers:
+
+- **10³ becomes 103.** The raised 3 is ordinary text with a format. The engine writes `10³`.
+- **µg becomes mg.** Old files store `m` in the font *Symbol*, which draws `µ`. The engine cannot know every font, so it writes `�`. A visible gap is better than a plausible wrong unit.
+- **Old and new text are both there** while changes are tracked. The engine reads the new text and asks for a review.
+- **Text appears twice.** A text box is stored once for new programs and once for old ones.
+- **Some text is invisible.** Whoever reads the document never sees it, so it must not become a fact, or an instruction to a language model.
+
+**Hostile archives lie.** A ZIP says how large each file will be, and 1 MB can unpack to 1 GB. The engine counts what it really unpacks. XML can define an entity that contains ten others that contain ten others; Word never uses this, so any such definition is refused. Everything else that could fill the memory hits a limit of the operating system on the worker process, which turns a crash into the error `too_large`.
+
+**Read twice, store once.** The first pass finds every problem, and the second writes sections. That costs time but keeps the memory flat, and nothing half-read reaches the database.
+
+A test had a style that is based on itself. The first version followed it for ever: its guard counted a set that never grew. Hostile test data found a mistake that ordinary files never would have.
+
 ## Interview questions
 
 1. Why is "exactly once" delivery between two systems not possible in general, and what do you build instead?
@@ -91,6 +107,8 @@ The delimiter can be undecidable. `1,50;2,50` is two European decimal numbers, o
 7. Why is the job committed before the Celery message is sent? What if it were the other way round?
 8. What must a system remember about something it has deleted, and for how long?
 9. When is it right to retry for ever?
+10. Why is it better to store `�` than to leave a character out?
+11. How do you protect a parser from an archive that lies about its size?
 
 ## Exercises
 

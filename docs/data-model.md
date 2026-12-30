@@ -58,6 +58,7 @@ erDiagram
     bigint id PK
     bigint revision_id
     char sha256
+    smallint figures_version "null if nobody looked for figures"
   }
   section {
     bigint id PK
@@ -98,7 +99,7 @@ erDiagram
 ```
 
 - **Conflicts are data.** Nothing is unique across indicator, place and period. Two reports that disagree give two rows. Reading a file again replaces the figures of that version, so a repeated task leaves no doubles.
-- **Decisions of people outlive a new reading.** `observation_review` is only added to. It belongs to a document, the hash of a file and the fingerprint of a figure: its value, unit, period, place, original text and position. If a newer engine reads the same, the decision holds. If it reads something else, a person looks again. Withdrawing the document deletes them too.
+- **Decisions of people outlive a new reading.** `observation_review` is only added to. It belongs to a document, the hash of a file and the fingerprint of a figure: its value, unit, period, place, original text, quote and position. If a newer engine reads the same, the decision holds. If it reads something else, a person looks again. Withdrawing the document deletes them too.
 - **`numeric`, not floating point**, with the original text beside the normalised value.
 - **Absence is absence.** `value` is `NOT NULL`; if nothing was found there is no row.
 - **Indexes:** B-tree on `(indicator_key, measure_key, place_code)`, GiST on `period` for overlap queries, unique `(document_id, revision_id)`, and a partial index on unfinished jobs for the sweeper.

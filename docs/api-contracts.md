@@ -22,7 +22,7 @@ Under `/v1`. Breaking changes get a new prefix. Only the CMS worker can reach th
 | `GET /v1/documents/{uuid}/status` | State of the newest revision | `200`; `404` if the engine does not have it |
 | `POST /v1/documents/{uuid}/revisions/{revision_id}/reprocess` | Read the file of the newest revision again, for example with a newer version of the engine. The new text replaces the old one | `202` with the new job; `200` with the present one if it is not finished; `404` with `unknown_document` if the engine lacks this newest revision or its file. The CMS then sends it, and asks again if that started no job |
 | `POST /v1/documents/{uuid}/observations/search` | The figures in the newest revision, page by page | `200`; `404` if the engine does not have the document |
-| `POST /v1/documents/{uuid}/observations/review` | Confirm or reject up to 100 figures | `200` with the new `counts`; `409` with `observations_changed` if one of them is gone, and then none is changed |
+| `POST /v1/documents/{uuid}/observations/review` | Confirm or reject up to 100 figures | `200` with the new `counts`; `409` with `observations_changed` if one of them is gone because the file was read again, and then none is changed; `404` if the document was withdrawn |
 | `DELETE /v1/documents/{uuid}/revisions/{revision_id}` | Withdraw a document: this revision, all before it, and everything derived from them. For unpublishing, archiving, deletion, and a document whose file was taken away | `204`, also when unknown or repeated |
 
 Changed metadata, including `access_level`, arrives with a new revision.
@@ -113,6 +113,7 @@ Compare in constant time. The engine verifies the signature before it reads the 
 | `columns_separated` | PDF: text in columns was read one column after the other |
 | `annotations_omitted` | PDF: a note or form field has a text that the page does not show, or shows differently |
 | `figures_incomplete` | Not the whole text was searched for figures, because it took too long or there were more than 50,000. The text itself is complete |
+| `domain_unsupported` | There is no pack for the `domain` of the document, so nobody looked for figures. Without a domain, all packs are used |
 | `pages_without_text` | PDF: some pages show something, but no text that can be read. `source_format` in the database lists them |
 
 The character `�` marks each place in a line of text where something is missing. So `1`, a formula and `2` become `1�2`, which is not a number, and need no review. Only what lies beside the text leaves no mark, such as a floating picture.
@@ -144,11 +145,12 @@ The search takes a JSON body, because a signature does not cover a query string:
 
 - The conflicting figure in this example is made up.
 - `value` is text, so that no digit is lost. `period_end` is the day after the last.
+- `counts` here, and `observations` in the status, are `null` if nobody has looked for figures: the file was not read yet, its domain has no pack, or it was last read before the engine could look for figures. Reprocessing looks for them. Zero means that there are none.
 - What the document does not say is `null`. A place without a code is not in our list.
 - `doubts` says why a figure needs a person. [ADR 7](adr/0007-confidence-and-review.md) explains them.
-- `conflicts` has up to five figures of current revisions, also in the same document, for the same measure, unit, place and period that differ by more than 1%. **They can come from restricted documents. The CMS must check access to each before it shows anything of it.**
+- `conflicts` has up to five figures of current revisions, also in the same document, for the same measure, unit, place and period that differ by more than 1% of the larger one. If there are more, it has the lowest and the highest. Rejected figures have no conflicts and are none. **They can come from restricted documents. The CMS must check access to each before it shows anything of it.**
 
-A decision is `{"ids": [812], "decision": "confirmed", "reviewer": "<UUID of the user>"}`, or `rejected`. The CMS has checked that this user may decide. The last decision counts, and all are kept. It also holds when the same file is read again and says the same there.
+A decision is `{"ids": [812], "decision": "confirmed", "reviewer": "<UUID of the user>"}`, or `rejected`. The CMS has checked that this user may decide. It is about exactly these figures. The last decision counts, and all are kept. It also holds when the same file is read again and the figure has the same reading, quote and position there. Otherwise a person decides anew.
 
 ### Errors
 

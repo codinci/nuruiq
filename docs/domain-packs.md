@@ -16,8 +16,8 @@ equals = { factor = "100", unit = "ha" }
 | Field | Meaning |
 |---|---|
 | `symbol` | How NuruIQ writes the unit |
-| `spellings` | How documents write it. A space may be missing. Up to three letters, or any capital: must match exactly, because `Mt` is not `mt` |
-| `equals` | How many of a base unit it is. Without it, this is a base unit. The factor is text, so it stays exact |
+| `spellings` | How documents write it. A space may be missing. With up to three letters, a capital, a digit or a sign it must match exactly, because `Mt` is not `mt`. No text may be a spelling of two units |
+| `equals` | How many of a base unit it is. Without it, this is a base unit. The factor is text, because a TOML fraction would not be exact. A pack with one is refused |
 | `local` | Spellings that count only in documents about one country: `{ US = ["tons"] }` |
 
 ## Indicators and measures

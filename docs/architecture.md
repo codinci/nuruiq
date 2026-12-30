@@ -85,7 +85,7 @@ sequenceDiagram
 
 ## Domain packs
 
-A domain pack is a versioned, validated data file in the engine: indicators, accepted units and conversions, plausible ranges, extraction patterns, geographical and time dimensions, and dashboard layout. The core reads packs and never names an indicator. M6 tests this by adding agriculture without a core change.
+A [domain pack](domain-packs.md) is a versioned, validated data file in the engine: units with their conversions, and indicators with their names and plausible ranges. The core reads packs and never names an indicator. M6 tests this by adding agriculture without a core change.
 
 The CMS keeps only labels, keyed the same way (`environment.forest_cover`), so editors can tag documents.
 

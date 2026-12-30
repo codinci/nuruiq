@@ -29,6 +29,7 @@ No contributed Drupal modules are installed.
 |---|---|---|---|
 | pypdf, pdfplumber | 7.4.2, 0.11.11 | BSD, MIT | Not used. pypdf does not give the place of each character. pdfplumber builds on pdfminer.six and adds pictures and PDFium, which are not needed |
 | pypdfium2 (PDFium) | | BSD or Apache-2.0 | Not used in the product: native code on hostile files. Good for comparing results during development |
+| i18n-iso-countries, iso-3166 | 4.4.0 (iso-3166) | MIT | Only their data: the codes and names in the list of places of the engine. No code of them runs. [Sources](https://github.com/codinci/data-intelligence-engine/blob/main/src/nuruiq_engine/reference/SOURCES.md) |
 | python-docx | 1.2.0 | MIT | Not used. It loads the whole document into memory, and leaves out tracked changes and text boxes without saying so. The Python standard library is enough |
 | **PyMuPDF** | 2.3 | **AGPL or commercial** | Avoid: it would put its terms on the whole engine |
 | OpenSearch | 3.10.1 | Apache-2.0 | Good, but the largest consumer of memory |

@@ -97,6 +97,23 @@ A `.docx` is a ZIP archive of XML. It holds instructions for drawing a document,
 
 A test had a style that is based on itself. The first version followed it for ever: its guard counted a set that never grew. Hostile test data found a mistake that ordinary files never would have. Later, a script that damages files at random (*fuzzing*) found three crashes that a careful reviewer had missed. It needs no expected results, only a rule that must always hold: text or a known error, never a crash.
 
+## A PDF has no words
+
+A `.pdf` is a list of drawing commands: put this shape at this place. There are no paragraphs, no tables, and often no spaces. Everything a reader takes for granted has to be worked out:
+
+- **Words and lines** come from distances. A gap of a fifth of the letter height is a space; a wide one separates columns.
+- **Columns are ambiguous.** Two columns of prose are read one after the other, but the columns of a table belong together. The engine looks at how full the lines are, and says so with a warning when it separates them.
+- **A letter is only a number** in a font. The font may say which character it stands for, may say nothing, or may be wrong.
+- **What is drawn may not be seen.** A black bar hides a name from people, not from programs. The engine follows what covers what, and leaves such text out. That needs the whole state of the drawing program: clips, transparency, layers, and what a drawing inherits from the one around it.
+
+**A library that never fails is dangerous.** pdfminer.six returns what it could read from a file that was cut off, without a word. Half a table looks like a whole one. So the engine checks for signs of damage itself, and asks for a review.
+
+**A second opinion finds what tests do not.** More than 1,200 public files were read with the engine and with PDFium, the reader of Chrome, and the numbers compared. Every difference is a question, and sometimes the other program is wrong. The same files also show when a fix goes too far: one that recognised thick black lines first removed the labels of a chart, because pdfminer.six reported hairlines as thousands of points thick. A second check needed no other reader: draw the page, and look whether there is ink where the engine says there is text.
+
+**Examples are not enough.** A reviewer found that a rule for black bars missed two bars side by side. Fixing that example would leave the next one: a dashed line, a round end, black that is mixed with the page. So a program now makes pages at random from all of these, PDFium draws each one with and without its letters, and the pixels that differ say which letters a reader sees. It found in minutes what neither the tests nor the reviewer had.
+
+**Libraries can remember.** pdfminer.six keeps every name it has ever seen. One file with a million names would slow down a worker for good. This does not show in a test that reads one file.
+
 ## Interview questions
 
 1. Why is "exactly once" delivery between two systems not possible in general, and what do you build instead?
@@ -110,6 +127,8 @@ A test had a style that is based on itself. The first version followed it for ev
 9. When is it right to retry for ever?
 10. Why is it better to store `�` than to leave a character out?
 11. How do you protect a parser from an archive that lies about its size?
+12. Why can text be copied from under a black bar, and what is the right way to remove it?
+13. How do you test a reader if nobody has written down the right result for a thousand files?
 
 ## Exercises
 

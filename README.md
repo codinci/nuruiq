@@ -4,7 +4,7 @@
 
 An open-source platform that turns documents into searchable, structured data in which every figure can be traced to its source. Environmental intelligence is the first domain; the core is not specific to it.
 
-**Status: M2 in progress.** The Drupal CMS works. A CSV or Word file published there is sent to the engine and stored as text with a known source. PDF, indicators, search, the web portal and AI features are designed but not built. See [PLAN.md](PLAN.md).
+**Status: M2 in progress.** The Drupal CMS works. A CSV, Word or PDF file published there is sent to the engine and stored as text with a known source. Indicators, search, the web portal and AI features are designed but not built. See [PLAN.md](PLAN.md).
 
 ## Run it
 

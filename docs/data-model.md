@@ -39,17 +39,16 @@ Vocabularies other than `research_topic` have `field_key`, a stable identifier s
 
 ## Engine
 
-`document`, `document_version`, `processing_job`, `section` and `used_nonce` exist. The others are the design for M3.
+All of these exist, and `used_nonce` for the [signatures](api-contracts.md#request-signing).
 
 ```mermaid
 erDiagram
   document ||--|{ document_version : has
   document_version ||--o{ processing_job : "processed by"
-  processing_job ||--o{ job_event : logs
   document_version ||--o{ section : contains
   section ||--o{ observation : "is the source of"
-  processing_job ||--o{ observation : produced
-  observation ||--o{ observation_review : "reviewed in"
+  document_version ||--o{ observation : states
+  document ||--o{ observation_review : "has decisions about"
   document {
     uuid id PK "node UUID"
     text access_level "restricted unless told otherwise"
@@ -72,25 +71,39 @@ erDiagram
   }
   observation {
     bigint id PK
-    text indicator_key
+    text indicator_key "with its pack: environment.rainfall"
+    text measure_key
     numeric value
     text unit
     text raw_text "exactly as printed"
+    text quote "the sentence or the row"
     daterange period
     text place_code
-    text method
-    real confidence
-    text validation_status
-    text schema_version
+    int row
+    text method "text or table"
+    jsonb doubts
+    numeric confidence
+    text status
+    text pack_version
+    smallint schema_version
+    text fingerprint
+  }
+  observation_review {
+    bigint id PK
+    char sha256
+    text fingerprint
+    text decision "confirmed or rejected"
+    uuid reviewer
   }
 ```
 
-- **Conflicts are data.** Nothing is unique across indicator, place and period. Two reports that disagree give two rows. Uniqueness is only within one version, source position and extractor, which makes reruns idempotent.
+- **Conflicts are data.** Nothing is unique across indicator, place and period. Two reports that disagree give two rows. Reading a file again replaces the figures of that version, so a repeated task leaves no doubles.
+- **Decisions of people outlive a new reading.** `observation_review` is only added to. It belongs to a document, the hash of a file and the fingerprint of a figure: its value, unit, period, place, original text and position. If a newer engine reads the same, the decision holds. If it reads something else, a person looks again. Withdrawing the document deletes them too.
 - **`numeric`, not floating point**, with the original text beside the normalised value.
 - **Absence is absence.** `value` is `NOT NULL`; if nothing was found there is no row.
-- **Indexes:** B-tree on `(indicator_key, place_code)`, GiST on `period` for overlap queries, unique `(document_id, revision_id)`, and a partial index on unfinished jobs for the sweeper.
+- **Indexes:** B-tree on `(indicator_key, measure_key, place_code)`, GiST on `period` for overlap queries, unique `(document_id, revision_id)`, and a partial index on unfinished jobs for the sweeper.
 - **How a file was read is recorded:** `processing_job.source_format` has the encoding, the delimiter and the first record of a table, or the number of pages and those without text, once per job.
 - **A section always has a source:** a page, a range of rows, or a range of blocks. The database enforces it.
 - **Blocks** are the paragraphs and tables of a Word file that are not empty, counted from 1. Word files have no pages: Word makes them for display, and they differ between computers. So a citation names the headings and the block. A table in such a file has both, its block and its rows.
 - **Pages** are those of the PDF file, counted from 1, not the numbers printed on them. Columns of a table are kept apart with spaces, as on the page.
-- **Lineage:** observation → section → version → document, plus the job, extractor and pack version that produced it.
+- **Lineage:** observation → section → version → document, plus the versions of the pack and of the schema that produced it.

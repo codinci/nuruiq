@@ -21,6 +21,8 @@ Under `/v1`. Breaking changes get a new prefix. Only the CMS worker can reach th
 | `POST /v1/documents` | Register a published revision. Multipart: `metadata` (JSON) and `file` | `202` with `job_id`; `200` with the existing job if already known |
 | `GET /v1/documents/{uuid}/status` | State of the newest revision | `200`; `404` if the engine does not have it |
 | `POST /v1/documents/{uuid}/revisions/{revision_id}/reprocess` | Read the file of the newest revision again, for example with a newer version of the engine. The new text replaces the old one | `202` with the new job; `200` with the present one if it is not finished; `404` with `unknown_document` if the engine lacks this newest revision or its file. The CMS then sends it, and asks again if that started no job |
+| `POST /v1/documents/{uuid}/observations/search` | The figures in the newest revision, page by page | `200`; `404` if the engine does not have the document |
+| `POST /v1/documents/{uuid}/observations/review` | Confirm or reject up to 100 figures | `200` with the new `counts`; `409` with `observations_changed` if one of them is gone, and then none is changed |
 | `DELETE /v1/documents/{uuid}/revisions/{revision_id}` | Withdraw a document: this revision, all before it, and everything derived from them. For unpublishing, archiving, deletion, and a document whose file was taken away | `204`, also when unknown or repeated |
 
 Changed metadata, including `access_level`, arrives with a new revision.
@@ -74,9 +76,11 @@ Compare in constant time. The engine verifies the signature before it reads the 
   "job_id": "0b9e...", "document_uuid": "7f1c...", "revision_id": 42,
   "status": "failed", "attempts": 1,
   "error_code": "malformed_file", "error_detail": "Record 7, line 9: ...", "retryable": false,
-  "warnings": []
+  "warnings": [], "observations": null
 }
 ```
+
+`observations` has the number of figures by status, once the document was read: `{"accepted": 53, "needs_review": 31, "confirmed": 0, "rejected": 0}`.
 
 | `error_code` | Meaning |
 |---|---|
@@ -108,9 +112,43 @@ Compare in constant time. The engine verifies the signature before it reads the 
 | `damaged_content` | PDF: a part of the file is damaged or ends too early, or a font or a setting is missing. Text may be missing, wrong or outdated. The status is `needs_review` |
 | `columns_separated` | PDF: text in columns was read one column after the other |
 | `annotations_omitted` | PDF: a note or form field has a text that the page does not show, or shows differently |
+| `figures_incomplete` | Not the whole text was searched for figures, because it took too long or there were more than 50,000. The text itself is complete |
 | `pages_without_text` | PDF: some pages show something, but no text that can be read. `source_format` in the database lists them |
 
 The character `�` marks each place in a line of text where something is missing. So `1`, a formula and `2` become `1�2`, which is not a number, and need no review. Only what lies beside the text leaves no mark, such as a floating picture.
+
+### Figures
+
+The search takes a JSON body, because a signature does not cover a query string: `{"status": "needs_review", "after": 0, "limit": 50}`. All fields are optional, and `limit` is at most 100. `next` is the `after` of the next page, or `null`.
+
+```json
+{
+  "document_uuid": "7f1c...", "revision_id": 42,
+  "counts": { "accepted": 53, "needs_review": 31, "confirmed": 0, "rejected": 0 },
+  "items": [{
+    "id": 812,
+    "indicator_key": "environment.forest_cover", "indicator": "Forest cover",
+    "measure_key": "area", "measure": "Forest area",
+    "value": "808848", "unit": "ha",
+    "raw_text": "808,848 ha", "quote": "In 2022, the forest area of Ireland was 808,848 ha.",
+    "period": "2022", "period_start": "2022-01-01", "period_end": "2023-01-01",
+    "place": "Ireland", "place_code": "IE",
+    "page": 9, "block": null, "row": null, "headings": [],
+    "method": "text", "doubts": [], "confidence": 0.95, "status": "accepted",
+    "pack_version": "1.0.0", "schema_version": 1,
+    "conflicts": [{ "document_uuid": "a03e...", "id": 97, "value": "800000", "unit": "ha", "page": 4, "row": null, "status": "confirmed" }]
+  }],
+  "next": null
+}
+```
+
+- The conflicting figure in this example is made up.
+- `value` is text, so that no digit is lost. `period_end` is the day after the last.
+- What the document does not say is `null`. A place without a code is not in our list.
+- `doubts` says why a figure needs a person. [ADR 7](adr/0007-confidence-and-review.md) explains them.
+- `conflicts` has up to five figures of current revisions, also in the same document, for the same measure, unit, place and period that differ by more than 1%. **They can come from restricted documents. The CMS must check access to each before it shows anything of it.**
+
+A decision is `{"ids": [812], "decision": "confirmed", "reviewer": "<UUID of the user>"}`, or `rejected`. The CMS has checked that this user may decide. The last decision counts, and all are kept. It also holds when the same file is read again and says the same there.
 
 ### Errors
 

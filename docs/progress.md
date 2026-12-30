@@ -328,4 +328,149 @@ A fifth check found that the text of a box still counted as the result of a fiel
 
 ### Outstanding
 
-PDF, the dashboard and file checks in the CMS ([PLAN.md](../PLAN.md#m2-document-ingestion)).
+PDF followed, see below.
+
+## M2: PDF files, 2026-12-29
+
+A published PDF file is stored as text, page by page.
+
+### Implemented
+
+- **Engine:** `pdf_page.py` follows the drawing commands with pdfminer.six. `canvas.py` keeps the characters that a reader sees, and `blending.py` calculates colours. `layout.py` turns them into words, lines and columns.
+- Raised and lowered digits become `10³` and `CO₂`. A damaged file, recognised text and a font that does not say what it shows end as `needs_review`. If nothing can be read, the file ends as `failed`. Single characters that cannot be read become `�`, without a review.
+- No change of the database, the CMS or the contract except [new warnings](api-contracts.md#status).
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations up and down | Pass |
+| Engine: pytest | 509 tests, pass |
+| Smoke test on a stack installed from empty volumes | 61 of 61 pass |
+| Update of the previous version, and sending a refused PDF again | Pass |
+| 1,217 public test files of pdf.js and pdfplumber | No crash. 753 read, 390 without text, 55 damaged, 15 encrypted, 4 not PDF |
+| Numbers in those files, compared with PDFium | 51,777 in both. 2,269 only here and 1,705 only there, in 67 files |
+| Characters stored as visible, compared with the drawn page | Ink at the place of 956,340 of 961,825 |
+| More than 200,000 files damaged or generated at random | Every one ends as text or with a stable error code |
+| Hostile files: huge shapes, 90,000 lines, 50,000 notes | At most 58 s and 279 MB, while other work ran on the same machine |
+| The longest file, 352 pages | 15 s alone, 51 s while other work ran, 48 MB of memory |
+
+Most differences are hidden text, which PDFium also returns; table cells that it joins to one number; and form fields, which it does not return. The places without ink were only sampled.
+
+These checks found, among others: files that were cut off gave part of their text without a warning; a wrong length lost the rest of a page; and text under a half-transparent mask was taken for covered.
+
+### Known limitations
+
+- Pictures, charts and scanned pages without recognised text are not read.
+- Text under a pattern, a shading or other large letters is read. So is text that differs only a little from its background, or that hides behind stripes thinner than a tenth of the letters.
+- Readers do not agree on layers that say they are not for the screen. The engine leaves them out, with `hidden_text`.
+- A digit that is lowered by less than a tenth of its size stays a normal digit: `CO2`.
+- Whether a colour is black or white is known for grey, RGB and CMYK. Text in other colour spaces counts as visible.
+- Notes and form fields are read as they are drawn. If the file does not say how, they only leave a warning.
+- Words whose outlines are drawn as shapes are not read.
+- Text recognised in a scan can contain what a black bar in the picture hides. It ends as `needs_review`.
+- Text that is crossed out is read as normal text.
+- A table whose cells hold long sentences can be read column by column. Fractions and matrices can lose their shape.
+- Headings are not recognised; a citation names the page.
+
+### Review
+
+A first independent review found fourteen defects, all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | Two table cells close together became one number | A line between them divides them |
+| High | An exponent went to the line above | The file says how far it was raised. If not, and two lines are possible, `needs_review` |
+| High | A frame around a number removed the number | Shapes are tested by their outline, not by the area around them |
+| High | Text was read under a bar in a transparent group, outside of a clip with a hole, as an invisible outline, on a layer that depends on others, and in drawings that inherit invisible text | The whole graphics state is followed |
+| High | `111` without its font became `1`; content that ends too early, and half characters, were not noticed | `damaged_content`, or a mark |
+| Medium | Text could be read outside of letters that cut out what follows | It is hidden |
+| Medium | A raised `-3` of normal size stood on its own line | `10⁻³` |
+| Low | A sticky note left no warning | It does now |
+
+The public files then showed what the first version of the fixes broke, such as the labels of a chart. Working on them also led to more: the text of form fields is read where it stands; bars that were added as a note hide text; and an operator that starts a new line was treated as if it did not.
+
+A second review confirmed those fixes and found eleven more, again all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | `20³` became `20₃` if it was raised by most of a line, and `10⁻¹²` became `₁₀-12` | What the file says decides. If it says nothing, the first number stands on the line |
+| High | Two cells less than half a point apart became one number | They are divided. If they touch, `needs_review` |
+| High | Text was read under several shapes that hide it together | Coverage adds up over all shapes |
+| High | Dashes and line ends were ignored, so visible text was hidden and hidden text was read | Lines are followed with dashes, ends and corners |
+| High | Layers that are only for paper were read | Their rules for the screen are applied |
+| High | A drawing whose type is a reference lost its text; wrong operands were passed over | It is read; `damaged_content` |
+| Medium | An outline showed letters inside of it | Only the line does |
+| Medium | A line that nobody sees divided a number | Only visible lines divide |
+| Medium | Many lines on a page took minutes | They count towards the limit |
+
+The review showed that examples are not enough. So a program now makes random pages of shapes, lines, clips, groups and layers, and PDFium draws each with and without its letters. It found more: black that is mixed with the page, groups that are not mixed, and text in the colour of its background, all of which were read. They are left out now.
+
+A third review confirmed most of these fixes and found ten more, all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | `-12` between two lines became an index of the wrong number. Only exponents without a sign were noticed | `needs_review` |
+| High | Two cells with a border that is a filled shape, or with `4` and `.7`, became one number | The whole thickness of a border counts, also beside signs and points |
+| High | `1` and three white digits after it became `1234` | Only text on top of other text can be its outline |
+| Medium | A white line, or the gap in a dashed one, divided a number | A line only divides where it can be seen. This also covers lines that are painted over |
+| Medium | A layer that says it is not for the screen was read if no rule named it | It is left out, as browsers do |
+| Medium | A clip with many parts took quadratic time | The parts are followed once |
+| Medium | Mirrored text was read below a bar | The upper side of a character is known |
+| Low | `true` passed as a number; a new colour space did not start with black; white paint showed letters that are cut out | Fixed |
+
+The random pages of the second review did not test numbers. Two more programs do so now: one puts lines of all kinds between two digits, and one writes numbers with exponents between other lines.
+
+A fourth review found seven more that matter, all confirmed, and two small ones:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | With a space after the number, an exponent went to the line above | Spaces make no difference there |
+| High | With spaces after a number, white digits on them were read | Nothing stands on a space |
+| High | Two cells with a dotted border became one number | A dot at the height of the digits divides them |
+| Medium | White text that only darkens the page was read, as was text whose only visible part is an outline that is not there | The colour that results is calculated. A part that is not drawn does not count |
+| Medium | A line that a narrow white bar covers divided a number | It does not |
+| Medium | Many lines beside many numbers took quadratic time | Only the lines near a number are looked at |
+| Low | `true` still passed as a colour or an opacity; some descriptions promised too much | Fixed |
+
+The random pages now also use spaces, dots, narrow bars, opacity and mixed colours. They found the same defect for text that lightens white or darkens black.
+
+A fifth review found five more that matter, all confirmed, and three small ones:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | With a wide space after the number, an exponent still went to the line above, although the file said how far it was raised | A smaller digit goes where the file says. If it ends up in another line, or is not smaller and stands alone, `needs_review` |
+| Medium | Text on a background that is itself mixed with the page: black on black was read | Everything at a place is mixed in its order, once with the text and once without. If both look the same, nobody sees the text |
+| Medium | Text that only lightens was left out on an empty page | The same calculation. An empty page is transparent |
+| Medium | A white line inside of a black one made two cells one number | Both lines are kept |
+| Medium | A border made of separate dots divided nothing | It does, with `needs_review`, because a small mark can be something else |
+| Low | A long list of values without a command took quadratic time; wrong values for a colour were not noticed; one description promised too much | Fixed |
+
+A sixth review confirmed seven of those fixes and one in part. It found four more, all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | A limit that was new in the last fix cut a small exponent from a much larger number | The limit is gone. If the exponent is less than a third as large, `needs_review` |
+| Medium | A shape that is mixed with the page later could make digits disappear, but they were read | What is painted later is calculated too |
+| Medium | Text that is mixed so that it keeps black or white was read | All ways of mixing in the standard are calculated |
+| Low | Too many values for a colour were not noticed | `damaged_content` |
+
+A seventh review found three more, all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| Medium | Colours were rounded to tenths, so some mixed digits that a reader sees were left out | They are calculated in steps of 1/255, as a screen shows them |
+| Medium | Text that is mixed so that only its hue counts was read, although nobody sees it | The same |
+| Low | A highlight over letters that are cut out of a black area hid them | What is painted later is mixed with them too |
+
+An eighth review found nothing of high or medium severity, and three small defects: halves were rounded the wrong way, almost black counted as black, and only the last paint counted where letters are cut out. Two short checks of that last fix found six more small cases, all of them contrived. All are fixed, and the last check confirmed it.
+
+### Verify by hand
+
+1. Publish a document with a PDF file. Wait for `completed`.
+2. `docker compose exec postgres psql -U engine -d engine -c "select page, left(content, 200) from section order by page"` shows the text of each page.
+3. Publish a scanned file. It ends as `failed` with `no_text`, or as `needs_review` if it contains recognised text.
+
+### Outstanding
+
+The dashboard and file checks in the CMS ([PLAN.md](../PLAN.md#m2-document-ingestion)).

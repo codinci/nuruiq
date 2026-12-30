@@ -15,6 +15,7 @@ Checked on 2026-12-28 against Packagist, PyPI, npm and Docker Hub. Versions for 
 | FastAPI, Uvicorn, Pydantic | 0.169.1, 0.58, 2.14.4 | MIT, BSD, MIT | FastAPI is still 0.x, so it is pinned to the minor version |
 | Celery, redis-py | 5.7.0, 8.2.1 | BSD, MIT | |
 | SQLAlchemy, Alembic, psycopg | 2.1.10, 1.20.1, 3.3 | MIT, MIT, LGPL-3.0 | psycopg is used unmodified as a library, which the LGPL permits for MIT code |
+| pdfminer.six | 20260107 | MIT | Reads PDF. The parser is written in Python. zlib and cryptography below it are native, so a hostile file can reach native code; the container of the worker limits what that could do. Brings cryptography 51.0 (Apache-2.0 or BSD), cffi 2.1 (MIT), pycparser 3.12 (BSD) and charset-normalizer 3.5 (MIT) |
 | PostgreSQL | 18.7 | PostgreSQL | |
 | Redis | 8.6.8 | RSALv2, SSPLv1 or AGPLv3 | Fine as an unmodified service. Valkey (BSD) is a compatible replacement if AGPL is a problem for adopters |
 | pytest, Ruff, mypy, uv | see `uv.lock` | MIT, MIT, MIT, MIT or Apache-2.0 | Not in the production image, except uv |
@@ -26,7 +27,8 @@ No contributed Drupal modules are installed.
 
 | Component | Version seen | Licence | Assessment |
 |---|---|---|---|
-| pypdf, pdfplumber | 7.4.2, 0.11.11 | BSD, MIT | Preferred for PDF |
+| pypdf, pdfplumber | 7.4.2, 0.11.11 | BSD, MIT | Not used. pypdf does not give the place of each character. pdfplumber builds on pdfminer.six and adds pictures and PDFium, which are not needed |
+| pypdfium2 (PDFium) | | BSD or Apache-2.0 | Not used in the product: native code on hostile files. Good for comparing results during development |
 | python-docx | 1.2.0 | MIT | Not used. It loads the whole document into memory, and leaves out tracked changes and text boxes without saying so. The Python standard library is enough |
 | **PyMuPDF** | 2.3 | **AGPL or commercial** | Avoid: it would put its terms on the whole engine |
 | OpenSearch | 3.10.1 | Apache-2.0 | Good, but the largest consumer of memory |

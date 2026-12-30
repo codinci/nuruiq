@@ -93,13 +93,21 @@ Compare in constant time. The engine verifies the signature before it reads the 
 | `encoding_guessed` | The text was not valid Unicode and was read as Windows-1252 |
 | `delimiter_ambiguous` | The table can be read in more than one way, for example `1,50;2,50`, or its first row has fewer fields than the others, as with a title above the table. The status is `needs_review`, and the text must not be used until a person has decided |
 | `tracked_changes` | A Word file has changes that nobody has accepted or refused, in its text or its format. It is read as if all were accepted. The status is `needs_review` |
-| `shifted_text` | Digits are not in line with the others and Unicode has no character for that, or they are shown in reverse. So `103` might be 10³. The status is `needs_review` |
+| `shifted_text` | Digits are not in line with the others and Unicode has no character for that, or they are shown in reverse. So `103` might be 10³. In a PDF, a raised digit stands between two lines and could belong to either, is hardly raised, or belongs to no line. The status is `needs_review` |
 | `struck_text` | Text is crossed out. The status is `needs_review` |
 | `text_box_moved` | The text of a box that stood in a line follows after its paragraph |
 | `merged_cells` | A value that covers several cells of a table is in the first one; the others are empty |
 | `nested_table` | A table inside a cell or text box became plain text there |
-| `hidden_text` | Text that Word does not show was left out |
+| `hidden_text` | Text that a reader does not see was left out: hidden in Word; in a PDF also invisible, in the colour of its background, outside the page or covered |
 | `equations_omitted`, `fields_omitted`, `symbols_unreadable`, `notes_omitted`, `graphics_omitted`, `embedded_file_omitted`, `extension_omitted`, `reading_aids_omitted` | Equations, fields without a stored result, characters of symbol fonts, footnotes and endnotes, pictures and charts, inserted files, content of newer programs, or the reading above East Asian characters were left out |
+| `recognized_text` | PDF: a picture fills the page, and the text comes from character recognition, which makes mistakes. The status is `needs_review` |
+| `characters_guessed` | PDF: a font does not say which characters it shows. The status is `needs_review` |
+| `overlapping_text` | PDF: different texts lie on each other, or a line or a small mark stands inside of a number that may be two. The status is `needs_review` |
+| `right_to_left` | PDF: text in a script such as Arabic, whose order may be wrong. The status is `needs_review` |
+| `damaged_content` | PDF: a part of the file is damaged or ends too early, or a font or a setting is missing. Text may be missing, wrong or outdated. The status is `needs_review` |
+| `columns_separated` | PDF: text in columns was read one column after the other |
+| `annotations_omitted` | PDF: a note or form field has a text that the page does not show, or shows differently |
+| `pages_without_text` | PDF: some pages show something, but no text that can be read. `source_format` in the database lists them |
 
 The character `�` marks each place in a line of text where something is missing. So `1`, a formula and `2` become `1�2`, which is not a number, and need no review. Only what lies beside the text leaves no mark, such as a floating picture.
 

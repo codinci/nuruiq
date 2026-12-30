@@ -473,4 +473,49 @@ An eighth review found nothing of high or medium severity, and three small defec
 
 ### Outstanding
 
-The dashboard and file checks in the CMS ([PLAN.md](../PLAN.md#m2-document-ingestion)).
+The dashboard followed, see below. File checks in the CMS are next ([PLAN.md](../PLAN.md#m2-document-ingestion)).
+
+## M2: processing dashboard, 2026-12-30
+
+Editors see what happened to each document, in words, and can have it processed again.
+
+![The page "Document processing": a list of documents with their status, what to know about each, and a button "Process again"](images/m2-processing.png)
+
+### Implemented
+
+- **CMS:** *Content → Processing* lists the documents with status, reason, detail and warnings. It can be filtered by status. Only documents that the reader may see are listed and counted. "Process again" needs a permission of its own, which editors have, and asks for confirmation.
+- **Engine:** [an endpoint](api-contracts.md#cms-to-engine) that reads the newest revision again. If the engine has lost the document or its file, the CMS sends both.
+- The command `nuruiq:ingest:retry` uses the same way.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations, pytest | Pass, 514 tests |
+| CMS: phpcs, PHPStan, PHPUnit | Pass, 95 tests |
+| Update of an existing database (MariaDB) | Pass; states are kept |
+| Smoke test on a stack installed from empty volumes | 67 of 67 pass |
+
+### Review
+
+An independent review found four defects, all confirmed:
+
+| Severity | Defect | Fix |
+|---|---|---|
+| Medium | If the engine had lost its files, "Process again" failed for ever and deleted the text that was there. Before, a retry sent the file | The engine asks for the file, and the CMS asks once more after sending it. The text stays until there is a new one |
+| Medium | An engine without the new endpoint was taken for one without the document. The CMS sent it, got the old result and reported success | Only a clear "unknown document" counts. Otherwise the page says that the engine is too old |
+| Low | Two requests at once for a new document could show the wrong job | Each request waits for the other, and jobs are ordered by the real time |
+| Low | Everybody with access to the page saw how many deleted documents wait for their removal | Only those who can process documents again |
+
+A second check found that the first fix failed if two documents had the same file: the first one brought it back, and the second one got its old result. The CMS now keeps asking until the engine really reads the document.
+
+### Known limitations
+
+- The page does not refresh itself.
+- If the answer of the engine is lost, a document can be read once more than necessary.
+- A document that is processed again and fails has no text any more, even if it had some before.
+
+### Verify by hand
+
+1. Sign in as an editor and open *Content → Processing*.
+2. Choose "Process again" for a document and confirm. It shows "Waiting", and after a few seconds the result.

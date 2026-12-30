@@ -46,8 +46,9 @@ CMS_CONFIG_IMPORT=true docker compose up -d --build   # discards unexported conf
 | Task | Command |
 |---|---|
 | Follow the work | `docker compose logs -f cms-worker engine-worker` |
-| Retry failed documents | `docker compose exec cms dr nuruiq:ingest:retry` |
-| Send certain documents, also ones published before M2 | `docker compose exec cms dr nuruiq:ingest:retry 12 15` |
+| See the state of all documents, and process one again | *Content → Processing* in the CMS (`/admin/content/documents`) |
+| Process all failed documents again | `docker compose exec cms dr nuruiq:ingest:retry` |
+| Process certain documents again, also ones published before M2 | `docker compose exec cms dr nuruiq:ingest:retry 12 15` |
 | Find a document's request in all logs | Search for the `correlation_id` |
 
 **Update from the first version of the engine** (before removals existed). The engine starts empty and receives all published documents again. Stop the old worker first, or it could deliver a document whose withdrawal the old CMS then forgets:
@@ -58,7 +59,7 @@ docker compose up -d --build --wait engine-api   # deletes what the engine holds
 docker compose up -d --build                     # updates the CMS, then starts the worker
 ```
 
-**After an update that adds a file format,** run `docker compose exec cms dr nuruiq:ingest:retry`. It sends the documents again that failed with `unsupported_format`.
+**After an update that adds a file format,** run `docker compose exec cms dr nuruiq:ingest:retry`. It processes the documents again that failed with `unsupported_format`.
 
 **Rotate the key** without an interruption: give the engine both, `ENGINE_INGESTION_KEYS=cms:OLD,cms2:NEW`; switch the CMS worker to `cms2`; then remove the old one. The Compose file has a single key, so locally just change it and restart.
 

@@ -20,9 +20,10 @@ Under `/v1`. Breaking changes get a new prefix. Only the CMS worker can reach th
 |---|---|---|
 | `POST /v1/documents` | Register a published revision. Multipart: `metadata` (JSON) and `file` | `202` with `job_id`; `200` with the existing job if already known |
 | `GET /v1/documents/{uuid}/status` | State of the newest revision | `200`; `404` if the engine does not have it |
+| `POST /v1/documents/{uuid}/revisions/{revision_id}/reprocess` | Read the file of the newest revision again, for example with a newer version of the engine. The new text replaces the old one | `202` with the new job; `200` with the present one if it is not finished; `404` with `unknown_document` if the engine lacks this newest revision or its file. The CMS then sends it, and asks again if that started no job |
 | `DELETE /v1/documents/{uuid}/revisions/{revision_id}` | Withdraw a document: this revision, all before it, and everything derived from them. For unpublishing, archiving, deletion, and a document whose file was taken away | `204`, also when unknown or repeated |
 
-**Not implemented yet:** `POST /v1/documents/{uuid}/reprocess`, to run the latest version again. Changed metadata, including `access_level`, arrives with a new revision.
+Changed metadata, including `access_level`, arrives with a new revision.
 
 ```json
 {

@@ -35,7 +35,7 @@ Vocabularies other than `research_topic` have `field_key`, a stable identifier s
 
 **Processing status** lives in `nuruiq_processing_status` (primary key `nid`; index on `status, changed` for "recent failures"). It is not a normal field, because writing a field saves the node: each pipeline update would create a revision and fire the publication hooks again.
 
-**The outbox** is `nuruiq_outbox`: one row per document that the engine may have, with its UUID, revision, the next step (`send`, `poll`, `done`, `failed`, `remove`), attempts, the time of the next attempt, the last error code and a token that changes with every write. `withdrawn_vid` is set while the engine has not confirmed that it forgot everything up to that revision; it survives a new publication.
+**The outbox** is `nuruiq_outbox`: one row per document that the engine may have, with its UUID, revision, the next step (`send`, `reprocess`, `poll`, `done`, `failed`, `remove`), attempts, the time of the next attempt, the last error code with its detail, the warnings and a token that changes with every write. `withdrawn_vid` is set while the engine has not confirmed that it forgot everything up to that revision; it survives a new publication.
 
 ## Engine
 

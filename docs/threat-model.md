@@ -36,6 +36,7 @@ First version, December 2026. Review it at each milestone.
 | Hostile Word file: decompression bomb, entities, external files, endless nesting | Unpacked bytes are counted, not believed; any XML document type is refused; limits on depth, columns, record length, time and memory per process; no internet access | pytest; the public test files of Apache POI |
 | Hostile PDF: decompression bomb, endless nesting, damaged structure | Parser written in Python; limits on pages, characters, drawings, time and memory per process; every error of the library becomes a lasting error code; its table of names is emptied for each file, because it would grow for ever | pytest; public test files of pdf.js and pdfplumber; damaged files |
 | Text that only a program sees: under black bars or other opaque shapes, invisible, in the colour of its background, outside the page | Left out, with the warning `hidden_text`. Exceptions are listed in the [progress notes](progress.md#m2-pdf-files-2026-12-29) | pytest; smoke test; comparison with rendered pages, public and random |
+| Disguised file in the CMS | Every upload is checked: a PDF, Word or CSV file must have such content. The engine checks it again, thoroughly | PHPUnit; 131 public Word files |
 | Vulnerable PHP packages | `composer audit` in CI | Failed on 2026-12-28 for `masterminds/html5` and `egulias/email-validator`; both updated the same day |
 
 ## Accepted for now
@@ -45,11 +46,10 @@ First version, December 2026. Review it at each milestone.
 | A withdrawn document stays in the engine until the CMS worker reaches it, normally for seconds, during an outage for longer | Nothing reads from the engine yet. Later, someone could still find it for that time | M4: readers check with the CMS, or the delay is accepted |
 | Deleting a single old revision in the CMS does not remove it from the engine | The engine keeps earlier published versions until the document is withdrawn | Before anything reads old versions |
 | Backups keep withdrawn documents | A restore brings them back in the engine | M7: compare both sides after a restore |
-| The CMS checks only the file extension | A disguised file is stored, though never executed or served without an access check. The engine rejects a disguised file | M2, next |
 | Traffic between the CMS worker and the engine is not encrypted | Someone inside that network could read documents, though not alter them | Before the two run on different machines |
 | Python packages are locked with hashes but not scanned for advisories | A known flaw could go unnoticed | M7, with image scanning |
-| No malware scan | Staff could download an infected file | M2: decide on ClamAV, which needs about 1 GB of memory |
-| A badly redacted PDF | The original file still holds what is under a black bar, and anybody who may read the document can download it. Recognised text under a scan can also contain it; that ends as `needs_review` | A warning for editors, with the dashboard |
+| No malware scan | Staff could download an infected file | Before production, see [ADR 5](adr/0005-no-malware-scan.md) |
+| A badly redacted PDF | The original file still holds what is under a black bar, and anybody who may read the document can download it. Recognised text under a scan can also contain it; that ends as `needs_review` | The dashboard warns editors that the file itself still holds that text |
 | HTTP only | Fine on localhost, unacceptable elsewhere | Before any deployment |
 | No Content-Security-Policy | Less protection against script injection | M7 |
 | No two-factor sign-in | Stolen staff passwords work | Before production |

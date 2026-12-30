@@ -351,6 +351,7 @@ A published PDF file is stored as text, page by page.
 | 1,217 public test files of pdf.js and pdfplumber | No crash. 753 read, 390 without text, 55 damaged, 15 encrypted, 4 not PDF |
 | Numbers in those files, compared with PDFium | 51,777 in both. 2,269 only here and 1,705 only there, in 67 files |
 | Characters stored as visible, compared with the drawn page | Ink at the place of 956,340 of 961,825 |
+| 2,507 pages of random shapes, layers and text, compared with PDFium | 34 of 130,354 characters judged differently |
 | More than 200,000 files damaged or generated at random | Every one ends as text or with a stable error code |
 | Hostile files: huge shapes, 90,000 lines, 50,000 notes | At most 58 s and 279 MB, while other work ran on the same machine |
 | The longest file, 352 pages | 15 s alone, 51 s while other work ran, 48 MB of memory |
@@ -473,7 +474,7 @@ An eighth review found nothing of high or medium severity, and three small defec
 
 ### Outstanding
 
-The dashboard followed, see below. File checks in the CMS are next ([PLAN.md](../PLAN.md#m2-document-ingestion)).
+The dashboard and the file checks followed, see below.
 
 ## M2: processing dashboard, 2026-12-30
 
@@ -519,3 +520,36 @@ A second check found that the first fix failed if two documents had the same fil
 
 1. Sign in as an editor and open *Content → Processing*.
 2. Choose "Process again" for a document and confirm. It shows "Waiting", and after a few seconds the result.
+
+## M2: file checks in the CMS, 2026-12-30
+
+A file whose content is not what its name says is refused when it is uploaded, with the reason.
+
+![The upload form refuses a file: "This is not a PDF file, although its name ends with .pdf."](images/m2-file-check.png)
+
+### Implemented
+
+- **CMS:** each upload of a PDF, Word or CSV file is checked by its first bytes, and a Word file also by its list of contents. An old Word file or one with a password gets its own message.
+- The dashboard warns if text was left out because readers do not see it: whoever opens the file can still find it.
+- No malware scanner, see [ADR 5](adr/0005-no-malware-scan.md).
+
+### Test results
+
+| Check | Result |
+|---|---|
+| CMS: phpcs, PHPStan, PHPUnit | Pass, 120 tests |
+| 131 public Word files of Apache POI | Refused: broken ones, and two with a password |
+| Smoke test on a stack installed from empty volumes | 67 of 67 pass |
+
+### Review
+
+An independent review found that a picture passed as CSV, and an Excel or PowerPoint file with macros as Word (both medium). A CSV file must now be text, and a Word file must say that it is one.
+
+### Known limitations
+
+- The check is quick. A damaged file that starts correctly is accepted, and ends as `failed` in the engine.
+- A CSV file in UTF-16 needs the usual mark at its start. Without it, the engine could not read it either.
+
+### Verify by hand
+
+1. Rename a text file to `report.pdf` and choose it in *Create → Research report*. It is refused at once.

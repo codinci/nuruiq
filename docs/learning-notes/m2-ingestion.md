@@ -114,6 +114,12 @@ A `.pdf` is a list of drawing commands: put this shape at this place. There are 
 
 **Libraries can remember.** pdfminer.six keeps every name it has ever seen. One file with a million names would slow down a worker for good. This does not show in a test that reads one file.
 
+## "Done" must mean the new thing is done
+
+An editor asks for a document to be read again. The engine has lost the file, so the CMS sends it. The engine recognises the revision and answers "completed", which is true, but about the old job. Idempotent requests answer *this is known*, not *this was done now*. So the CMS keeps the question open until the engine says that it started a new job.
+
+The same trap has another form: an old engine does not know the new address and answers `404`, just like an engine that does not know the document. A status code alone is too coarse. The body carries a stable name for each problem, and only that name counts.
+
 ## Interview questions
 
 1. Why is "exactly once" delivery between two systems not possible in general, and what do you build instead?
@@ -129,6 +135,7 @@ A `.pdf` is a list of drawing commands: put this shape at this place. There are 
 11. How do you protect a parser from an archive that lies about its size?
 12. Why can text be copied from under a black bar, and what is the right way to remove it?
 13. How do you test a reader if nobody has written down the right result for a thousand files?
+14. An idempotent request returns `200`. What do you know, and what do you not know?
 
 ## Exercises
 

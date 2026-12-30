@@ -6,7 +6,7 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 |---|---|---|
 | M0 Discovery and architecture | Done | |
 | M1 Infrastructure and Drupal | Done | M0 |
-| M2 Document ingestion | In progress | M1 |
+| M2 Document ingestion | Done | M1 |
 | M3 Data intelligence | | M2 |
 | M4 Search and frontend | | M3 |
 | M5 AI and RAG | | M4 |
@@ -25,7 +25,7 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 
 ## M2 Document ingestion
 
-The thin path works: a CSV, Word or PDF file from publication to stored text. Next: 8.
+The thin path works: a CSV, Word or PDF file from publication to stored text.
 
 1. [x] Engine skeleton: FastAPI, PostgreSQL, Alembic, health check, CI.
 2. [x] Signed `POST /v1/documents`: rejects a bad signature, a stale timestamp and a replayed nonce. The same revision and checksum twice creates one job.
@@ -34,7 +34,7 @@ The thin path works: a CSV, Word or PDF file from publication to stored text. Ne
 5. [x] Extraction of CSV, DOCX and PDF, keeping page or section references.
 6. [x] Updates, restriction, unpublishing and deletion reach the engine.
 7. [x] Drupal dashboard: status, errors, retry and reprocess, by permission.
-8. [ ] File content is checked against its extension (done in the engine, not in the CMS); oversized, encrypted and malformed files fail cleanly.
+8. [x] File content is checked against its extension, in the CMS and again in the engine; oversized, encrypted and malformed files fail cleanly.
 
 ## M3 Data intelligence
 

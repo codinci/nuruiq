@@ -196,7 +196,7 @@ Two questions, signed [in the same way](#request-signing) with a key of the port
 `POST /v1/observations/search`
 
 ```json
-{ "measures": ["environment.forest_cover.area"], "places": ["IE"], "from_year": 2010, "to_year": 2023, "offset": 0, "limit": 50 }
+{ "document_uuid": "7f1c...", "measures": ["environment.forest_cover.area"], "places": ["IE"], "from_year": 2010, "to_year": 2023, "offset": 0, "limit": 50 }
 ```
 
 - All fields are optional. `document_uuid` asks for one document, in its order. Otherwise the order is measure, place, then the newest period first.
@@ -225,7 +225,7 @@ Two questions, signed [in the same way](#request-signing) with a key of the port
 - `documents` names every document in the items and their conflicts.
 - `measures` and `places` count what the other choices leave. Figures without a known place are not in `places`.
 - It reads the database and not the index, so a change counts as soon as the engine knows it.
-- `503` with `figures_unavailable`: the answer took more than five seconds, or the database is away.
+- `503` with `figures_unavailable`: the answer took more than five seconds. Without the database it is `unavailable`, as for every signed request.
 
 ## Errors
 

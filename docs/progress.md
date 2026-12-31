@@ -678,6 +678,6 @@ The pictures show 34 real reports, the same as in the [evaluation](https://githu
 
 ### Verify by hand
 
-1. Start the stack, and publish a public and a restricted document as in [M3](#verify-by-hand).
+1. Start the stack, and publish a public and a restricted document as in [M3](#verify-by-hand-7).
 2. Open <http://localhost:8091> after about a minute. Only the public one is there, also when you search for words of the other.
 3. Open the restricted one at `/documents/dataset/<its UUID>`. The answer is "not found", as for a UUID that does not exist.

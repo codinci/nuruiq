@@ -12,7 +12,7 @@ Small vertical slices, each usable and tested. Configuration and contracts chang
 | Isolated | Do our rules hold? | PHPUnit kernel tests on SQLite, loading the **exported** configuration; pytest with a real PostgreSQL and Redis | Vitest |
 | Contract | Do two services agree? | One signature vector, tested on both sides; the smoke test sends real documents | Shared examples of metadata |
 | System | Does the assembled product work? | `tests/smoke.sh`: through the proxy, on a stack installed from nothing | Playwright, with accessibility checks (M4) |
-| Quality | Are extraction and answers right? | | Labelled sets: precision, recall, citation correctness (M3, M5) |
+| Quality | Are extraction and answers right? | 245 figures in 34 real reports, labelled by hand; CI fails if the published results are not those of the code | A second reader; retrieval and citation correctness (M5) |
 | Load | Does it hold up? | | k6 (M7) |
 
 Kernel tests load `config/sync` rather than fixtures of their own, so a wrong permission in the export fails a test.
@@ -25,7 +25,7 @@ The system layer is not optional. All 35 kernel tests passed while restricted do
 - A defect gets a test that fails without the fix.
 - For a security rule, break the rule on purpose once and see the test fail.
 - Record real results in [progress.md](progress.md), including failures and what was not run.
-- Quality metrics are published as measured. A threshold is set after the first measurement.
+- Quality metrics are published as measured. A set that was used to improve the code says nothing about new documents: that takes a set that was labelled first and run once.
 
 ## Commands
 

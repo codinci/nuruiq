@@ -553,3 +553,89 @@ An independent review found that a picture passed as CSV, and an Excel or PowerP
 ### Verify by hand
 
 1. Rename a text file to `report.pdf` and choose it in *Create → Research report*. It is refused at once.
+
+## M3: data intelligence, 2026-12-31
+
+The engine looks for figures about eight environmental indicators in each file that it reads. Editors and reviewers check the doubtful ones in the CMS.
+
+![A report with its figures, each with its source and what to check](images/m3-figures.png)
+
+[After a decision](images/m3-figures-confirmed.png), [a short clip](images/m3-figures.mp4).
+
+### Implemented
+
+- **Domain packs** ([ADR 6](adr/0006-domain-packs.md)): the eight indicators with their measures and units are in one TOML file, which is validated when it is read.
+- **Finder** ([ADR 7](adr/0007-confidence-and-review.md)): rules read sentences and tables. A figure is accepted only if every word around it is understood. Each doubt has a name.
+- **Storage and review**: figures are stored with the text in one transaction, with value, unit, period, place, original text, page or row, confidence and versions. Contradictions are reported. Decisions are kept and hold when the file is read again.
+- **Figures page** in the CMS: filter by status, confirm or reject several at once, see other reports that disagree, if you may see them. Decisions wait in a queue while the engine is away.
+- **Evaluation**: 245 figures in 34 real reports, labelled by hand, in the `evaluation` directory of the engine.
+
+### How good it is
+
+| Reports | Accepted, right | All, right | Found |
+|---|---|---|---|
+| 9 that it was built with | 27 of 27 | 142 of 157 (90%) | 142 of 162 (88%) |
+| 11 that it was improved with | 2 of 2 | 24 of 40 (60%) | 24 of 47 (51%) |
+| **14 that it had never seen** | none accepted | **11 of 27 (41%)** | **11 of 36 (31%)** |
+
+In reports that it was not built with, it misses most figures, and a person has to check all that it finds. All labels are from one developer. Three of the unseen set are known to be too generous; without the figures concerned it would be 30% and 22%. [How it was counted](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/README.md).
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations, pytest | 1,067 tests pass, before the evaluation was added |
+| CMS: PHPCS, PHPStan level 6, PHPUnit | 137 tests, 845 assertions, pass |
+| Smoke test on a stack installed from empty volumes, merged code | 79 of 79 pass |
+| The same after its checks for figures were made stricter, on the same stack | 88 of 88 pass |
+| GitHub checks | Pass for engine and CMS |
+
+**Not run:** load tests, a browser test of the page beyond the recorded clip, accessibility tools, the production images in the stack.
+
+### Review
+
+An automated reviewer read each change, again after each fix. Nothing was merged while it had an open finding that had to be fixed.
+
+- **Finder, 13 rounds.** Nearly all findings were wrong figures that would have been accepted: a scale in a note after the table, a projection in a heading, a name in another cell. The last three were the same pattern each time, until its exceptions were removed.
+- **Storage, 3 rounds, 15 findings.** Among them: a decision could move to another figure; a decision and a withdrawal blocked each other; a decision got lost while a new revision was registered; "nobody looked" was reported as zero.
+- **Figures page, 5 rounds.** Among them: decisions stopped after ten failures while the engine was away; a refused decision was sent again; pages with contradicting counts were believed.
+- **Evaluation.** Two rules for counting flattered the finder. The reviewer also read the labels and found mistakes. Officials' contact details were in the page texts and were removed.
+- **Smoke test.** Three checks would have passed with the feature broken.
+
+### Security
+
+- A contradiction in a restricted document is named only to the CMS, which checks access for each viewer. The smoke test first proves that a reviewer sees it, and then that a researcher does not.
+- Quotes from documents are shown as plain text.
+- The search for figures ends when its time is up, and says so.
+- More in the [threat model](threat-model.md).
+
+### Known limitations
+
+- English only. Figures in charts and pictures are not found, nor are most in unusual tables.
+- The finder still accepts some rare scales that it does not know, such as "x10¹ ha" or "x1e3 ha".
+- A contradiction is shown at the document that was read last. The other one shows it after it is read again.
+- Only the same period is compared: 2020 and 2019/2020 never contradict each other.
+- Of a document with very many figures, the CMS copies only 2,000, doubtful ones first, and says so.
+- After an outage, decisions that hold up a new reading are tried every few minutes, not with growing delays.
+- If a worker dies in one short moment, the search for contradictions stays slower for one old revision. Its answers stay right.
+
+### Verify by hand
+
+1. Start the stack and sign in as `admin`. Create a Dataset with this CSV, domain Environment, access level Public, and publish it:
+
+   ```
+   Country,Year,Forest area (ha)
+   Kenya,2020,500
+   Uganda,2020,..
+   Ethiopia,,700
+   ```
+
+2. Open its **Figures** tab after about a minute. 500 ha for Kenya is accepted. 700 ha needs a check, because it has no year. Uganda has no row, because the report has no value.
+3. Publish a second one with 600 for Kenya and access level Restricted. Its page says that another document says 500 ha.
+4. Process the first one again at **Content > Processing**. Now its page says that another document says 600 ha. Sign in as a researcher: that line is gone.
+5. Confirm 700 ha, and process the document again. The decision still holds.
+
+### Outstanding
+
+- A second person who labels some pages.
+- M4: search and the public portal.

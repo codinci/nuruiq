@@ -4,7 +4,7 @@
 
 An open-source platform that turns documents into searchable, structured data in which every figure can be traced to its source. Environmental intelligence is the first domain; the core is not specific to it.
 
-**Status: M2 done.** The Drupal CMS works. A CSV, Word or PDF file published there is sent to the engine and stored as text with a known source, and editors see how that went. Indicators, search, the web portal and AI features are designed but not built. See [PLAN.md](PLAN.md).
+**Status: M3 done.** A CSV, Word or PDF file published in the Drupal CMS is sent to the engine, which stores its text and looks for figures about eight environmental indicators. Each figure keeps its source. Doubtful ones wait until a person confirms or rejects them, and in new reports that is nearly all of them ([how good it is](docs/progress.md#how-good-it-is)). Search, the web portal and AI features are designed but not built. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -36,7 +36,7 @@ Each is an independent repository, checked out inside this directory ([why](docs
 |---|---|---|
 | [`data-intelligence-cms`](https://github.com/codinci/data-intelligence-cms) | Documents, editorial workflow, users, access decisions | Working |
 | [`data-intelligence-infrastructure`](https://github.com/codinci/data-intelligence-infrastructure) | Compose stack, proxy, cross-service tests | Working for the CMS and engine |
-| [`data-intelligence-engine`](https://github.com/codinci/data-intelligence-engine) | Extraction, indicators, search index, AI | CSV works |
+| [`data-intelligence-engine`](https://github.com/codinci/data-intelligence-engine) | Extraction, indicators, search index, AI | Extraction and figures work |
 | [`data-intelligence-web`](https://github.com/codinci/data-intelligence-web) | Public portal | M4 |
 
 ## Documentation

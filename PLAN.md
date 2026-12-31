@@ -7,7 +7,7 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 | M0 Discovery and architecture | Done | |
 | M1 Infrastructure and Drupal | Done | M0 |
 | M2 Document ingestion | Done | M1 |
-| M3 Data intelligence | | M2 |
+| M3 Data intelligence | Done | M2 |
 | M4 Search and frontend | | M3 |
 | M5 AI and RAG | | M4 |
 | M6 General-purpose platform | | M3, M4 |
@@ -38,11 +38,11 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 
 ## M3 Data intelligence
 
-- Domain packs are validated data files; the environment pack defines the eight indicators.
-- Each observation has a value, unit, period, place, document version, page or section, method, confidence and schema version.
-- A missing value stays missing. Conflicting observations are stored side by side and reported.
-- Low-confidence observations wait for human review.
-- Precision and recall are measured on a hand-labelled set and published, whatever they are.
+- [x] Domain packs are validated data files; the environment pack defines the eight indicators.
+- [x] Each observation has a value, unit, document version, page or section, method, confidence and schema version, and the period and place if the document states them.
+- [x] A missing value stays missing. Conflicting observations are stored side by side and reported.
+- [x] Low-confidence observations wait for human review.
+- [x] Precision and recall are measured on a hand-labelled set and published, whatever they are: on reports it had never seen, the finder found 31% of the figures ([progress](docs/progress.md#m3-data-intelligence-2026-12-31)).
 
 ## M4 Search and frontend
 
@@ -76,11 +76,11 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 |---|---|
 | 16 GB development machine shared with other projects | Compose profiles; never require the whole stack. See [resources](docs/deployment.md#resources) |
 | 4 GB GPU limits local models | Deterministic extraction first; small quantised model; provider abstraction |
-| Extraction quality on real PDFs is unknown | Labelled set in M3, before any claim about accuracy |
+| The finder misses most figures in new reports | People check what it finds, and results are published. M5 tries a local model on the same labelled sets |
 | Scope is large for one developer | Vertical slices; each milestone is usable on its own |
 | Drush 15 and core's `dr` are weeks old | Pinned by the lock file; few commands used, all covered by the clean install |
 
 ## Decisions needed from you
 
-1. Where to publish the repositories. Nothing has a remote yet.
+1. Who can be the second reader of the labelled figures? One developer wrote them all.
 2. By M4: how portal users sign in, if the portal is to serve more than public documents ([architecture](docs/architecture.md#who-may-see-what)).

@@ -48,6 +48,14 @@ not = ["planted", "deforestation"]
 | `bare` | Whether a number without a unit can be a value, as for pH |
 | `minimum`, `maximum` | A value outside is kept, but a person has to look at it |
 
+## Dashboard
+
+```toml
+dashboard = ["forest_cover.share", "carbon_emissions.greenhouse_gases"]
+```
+
+The measures that the portal shows on its overview, in this order. It stands above the units, with `name`. Choose those that reports state for whole countries, because it compares countries. Without it, the domain has no dashboard.
+
 ## Versions
 
 Raise `version` with every change. Each observation keeps the version that found it.

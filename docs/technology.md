@@ -41,6 +41,7 @@ No contributed Drupal modules are installed.
 | Tailwind | 4.3.5 | MIT | Not used. The portal needs one short stylesheet |
 | TypeScript 7 | 7.1.2 | Apache-2.0 | Not yet. The portal uses 6, which the lint rules support |
 | sharp | | Apache-2.0, with LGPL libvips | Comes with Next.js to resize pictures. Left out of the image, because the portal shows none |
-| ECharts, TanStack Query | 6.1.0, 5.109.0 | Apache-2.0, MIT | Good |
-| MapLibre GL | 6.23.1 | BSD-3-Clause | Good. Needs a tile source: self-host, since public tile servers restrict use |
+| Natural Earth | 5.1.2 | Public domain | The outlines of the countries on the map. At 1:110 million, so small states are missing |
+| ECharts, TanStack Query | 6.1.0, 5.109.0 | Apache-2.0, MIT | Not used. The server draws the few charts as SVG, and they work without scripts |
+| MapLibre GL | 6.23.1 | BSD-3-Clause | Not used. The figures are about whole countries, so a drawing is enough. Streets or rivers would need it, with tiles of our own, since public tile servers restrict use |
 | Prometheus, Grafana | | Apache-2.0, AGPLv3 | Fine as unmodified services |

@@ -722,3 +722,37 @@ A separate reviewer found three things that had to change: a file address such a
 1. Publish a public document with figures as in [M3](#verify-by-hand-7), and confirm one.
 2. Open <http://localhost:8091/figures>. Only accepted and confirmed figures are there.
 3. Follow the page of a figure: the file opens there. Restrict the document: its figures are gone after some seconds, and the link leads to "not found".
+
+## M4: overview, 2026-12-31
+
+![Overview](images/m4-overview.png)
+
+[Clip](images/m4-overview.mp4), [on a phone](images/m4-overview-phone.png)
+
+### What works
+
+- The domain pack lists the measures of its overview. The portal names none in its code.
+- Each measure compares countries by the figure of their newest year, and each figure links to its source.
+- If sources disagree about that year, all their values are there, with a note.
+- A measure without a figure for a whole country is named as such.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations, pytest | 1,170 tests pass |
+| Portal: ESLint, tsc, Vitest | 57 tests pass |
+| Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 38 tests pass |
+| Newest 5,000 figures of seven measures out of 300,000 | 4.1 s; the limit is 5 s |
+
+### Found with real reports
+
+- The bars grew shorter beside long numbers, so 18 looked like more than 18.5. All have the same room now.
+- Irish counties hid Ireland. Only whole countries are compared now; the other places are one click away.
+- The finder read "In Quarter 3 2026" as the year 2026. It was in doubt and left the figure to a person, but the script for the demo had confirmed it. That figure is rejected now. The rule waits for the next change to the finder, which needs a new set of unseen reports.
+
+### Known limitations
+
+- The years differ between countries. The page says so, and shows each year.
+- Water quality is not in the overview, because reports state it for a river or a station.
+- Large numbers are shown without their fraction. The list of figures has every digit.

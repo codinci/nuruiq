@@ -18,7 +18,7 @@ Each doubt takes a share of the confidence. The result puts figures in order and
 - **The set that you develop with flatters you.** The finder found 88% there, 51% in a second set, and 31% in a third that it had never seen. Only the last number says something about new reports.
 - **You can look at an unseen set once.** After that you know its mistakes, and every fix makes it part of the development. So the labels were written first, frozen with a hash, and run when the finder was finished.
 - **The one who counts is also the one who wants a good number.** The first version of the scoring left out two mistakes: a figure with the wrong place did not count if it was optional, and a figure without its year counted as a repetition of the one that had it. Each rule had a good reason. A reviewer who had not written the finder saw that both only ever helped it.
-- **The labels are opinions too.** Is the average of a rainy season a yearly rainfall? Write the rule down. A second person should label the same pages. Where the two differ, the question is not clear, and no program can be blamed for its answer.
+- **The labels are opinions too.** Is the average of a rainy season a yearly rainfall? Write the rule down. A second person should label the same pages alone. Where the two differ, one of them made a mistake or the rule is not clear, so they look at it together, decide, and write the rule down.
 
 ## Two that disagree are two rows
 
@@ -28,7 +28,7 @@ It can also be a leak. "Another report says 600" tells a stranger that a restric
 
 ## Decisions of people must outlive the machine
 
-Somebody can have a file read again, for example after the engine got better, and then all figures get new IDs. What a person decided has to find its figure again. It belongs to the document, the hash of the file and a *fingerprint* of the figure: its value, unit, period, place, original text, quote and position. If any of these is read in another way, the decision no longer holds. That loses some decisions, but does not move one to another figure. The headings and the doubts are not part of it, although the person saw them too.
+Somebody can have a file read again, for example after the engine got better, and then all figures get new IDs. What a person decided has to find its figure again. It belongs to the document, the hash of the file and a *fingerprint* of the figure: its indicator, measure, value, unit, period, place, original text, quote and position. If any of these is read in another way, the decision no longer holds. That loses some decisions, but does not move one to another figure. The headings and the doubts are not part of it, although the person saw them too.
 
 A network makes it harder. The engine stores a decision, its answer gets lost, the CMS sends it again. In between, somebody decided the opposite. Without an ID for each decision, the repeat would undo that.
 

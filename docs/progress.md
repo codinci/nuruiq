@@ -565,7 +565,7 @@ The engine looks for figures about eight environmental indicators in each file t
 ### Implemented
 
 - **Domain packs** ([ADR 6](adr/0006-domain-packs.md)): the eight indicators with their measures and units are in one TOML file, which is validated when it is read.
-- **Finder** ([ADR 7](adr/0007-confidence-and-review.md)): rules read sentences and tables. A figure is accepted only if the rules know every word that they see around it. Each doubt has a name. What is almost certainly no figure of an indicator is dropped.
+- **Finder** ([ADR 7](adr/0007-confidence-and-review.md)): rules read sentences and tables. A figure is accepted only if the rules know every word that they see around it. Each doubt has a name. A figure with a confidence from 0.8 is accepted, below that a person checks it, and below 0.05 it is dropped. The confidence puts figures in order and is no probability.
 - **Storage and review**: figures are stored with the text in one transaction, with value, unit, original text, period and place if they are stated, page or row, confidence and versions. Contradictions are reported. Decisions are kept and hold when the file is read again.
 - **Figures page** in the CMS: filter by status, confirm or reject several at once, see other reports that disagree, if you may see them. Decisions wait in a queue while the engine is away.
 - **Evaluation**: 245 figures in 34 real reports, labelled by hand, in the `evaluation` directory of the engine.

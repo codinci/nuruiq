@@ -23,6 +23,8 @@ This is about published documents. Sharing a restricted document with chosen peo
 
 **The index may lag, but not leak.** A change of a document is noted in PostgreSQL, in the transaction that makes it. Until the index has it, searches leave the document out.
 
+**A late write changes nothing.** Every write has the time at which the document was read, and OpenSearch refuses one that is older than what it has.
+
 **The portal has its own key**, which opens the search and nothing else.
 
 ## Alternatives
@@ -34,6 +36,8 @@ This is about published documents. Sharing a restricted document with chosen peo
 
 ## Consequences
 
+- This holds from the moment the engine knows of a change. The CMS worker tells it within seconds, or later if the worker or the engine is down ([threat model](../threat-model.md#accepted-for-now)).
+- After PostgreSQL was restored from a backup, build the index anew: `docker compose exec engine-worker python -m nuruiq_engine.search_index`.
 - A document is missing from searches for some seconds after each change. During a long extraction it can take a few minutes, because one worker does both.
 - If more than 10,000 documents wait, search answers `503` rather than something wrong.
 - How often words occur in restricted documents has a small effect on the order of public results. No text, name or count is shown.

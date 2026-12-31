@@ -48,7 +48,7 @@ First version, December 2026. Review it at each milestone.
 
 | Gap | Risk | Planned |
 |---|---|---|
-| A withdrawn document stays in the engine until the CMS worker reaches it, normally for seconds, during an outage for longer | Only the CMS worker reads from the engine. For that time, a contradiction in the withdrawn document can still be found, but the CMS does not show it. From M4 on, somebody could find the text | M4: readers check with the CMS, or the delay is accepted |
+| A withdrawn document stays in the engine until the CMS worker reaches it, normally for seconds, during an outage for longer | For that time a search still finds it and shows a passage, though its page in the CMS is closed at once. The same goes for a document that became restricted. As soon as the engine knows, no search finds it, however far behind the index is | Accepted for M4. An alarm for a worker that is down comes with monitoring in M7 |
 | Deleting a single old revision in the CMS does not remove it from the engine | The engine keeps earlier published versions until the document is withdrawn | Before anything reads old versions |
 | Whoever writes a public report can put a wrong figure in it | It is accepted if it is written clearly. It is shown with its source, and with figures that disagree | Not planned: the platform says what a document states, not what is true |
 | Backups keep withdrawn documents | A restore brings them back in the engine | M7: compare both sides after a restore |

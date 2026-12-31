@@ -157,7 +157,7 @@ A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirme
 `POST /v1/search`, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open the search. The portal calls it from its server; a browser never sees the key.
 
 ```json
-{ "q": "forest cover", "countries": ["KE"], "years": [2022, 2023], "sort": "relevance", "offset": 0, "limit": 20 }
+{ "q": "forest cover", "countries": ["IE"], "years": [2022, 2023], "sort": "relevance", "offset": 0, "limit": 20 }
 ```
 
 - All fields are optional. Without `q` it lists all documents, the newest first.
@@ -183,9 +183,9 @@ A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirme
 
 - **Only public documents**, also in `total` and `facets`. [ADR 8](adr/0008-roles-and-search.md) says who will see more after signing in.
 - `passages` has up to three. `text` is what the document says, in parts. It is not HTML and must be escaped.
-- A facet counts what the other filters leave, so it still offers the values that were not chosen.
+- A facet counts what the other filters leave, so it still offers the values that were not chosen. It has the 300 most frequent ones at most, and does not say if there are more.
 - `indicators` names those with a figure that is `accepted` or `confirmed`.
-- `is_doubtful`: the text may be wrong, and nobody has checked it. `is_cut`: the document is so long that only its beginning is searched.
+- `is_doubtful`: the text may be wrong, and nobody has checked it. `is_cut`: the document has more than about five million characters, and only the first are searched.
 - `503` with `search_unavailable`: there is no index, it is being built for the first time, or it is too far behind.
 
 ## Errors

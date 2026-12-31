@@ -660,7 +660,7 @@ M4 is not finished. This is its first part: the public portal without figures an
 
 | Check | Result |
 |---|---|
-| Engine: Ruff, mypy strict, migrations, pytest | 1,142 tests pass |
+| Engine: Ruff, mypy strict, migrations, pytest | 1,163 tests pass, with the figures for the portal |
 | Portal: ESLint, tsc, Vitest | 27 tests pass |
 | Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 24 tests pass |
 | Smoke test on a stack installed from empty volumes | 109 of 109 pass |

@@ -154,7 +154,11 @@ A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirme
 
 ## Portal to engine
 
-`POST /v1/search`, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open the search. The portal calls it from its server; a browser never sees the key.
+Two questions, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open them. The portal calls it from its server; a browser never sees the key. The answers hold **only public documents**, also in every count. [ADR 8](adr/0008-roles-and-search.md) says who will see more after signing in.
+
+### Search
+
+`POST /v1/search`
 
 ```json
 { "q": "forest cover", "countries": ["IE"], "years": [2022, 2023], "sort": "relevance", "offset": 0, "limit": 20 }
@@ -181,12 +185,47 @@ A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirme
 }
 ```
 
-- **Only public documents**, also in `total` and `facets`. [ADR 8](adr/0008-roles-and-search.md) says who will see more after signing in.
 - `passages` has up to three. `text` is what the document says, in parts. It is not HTML and must be escaped. In a table, ` | ` stands between the cells.
 - A facet counts what the other filters leave, so it still offers the values that were not chosen. It has the 300 most frequent ones at most, and does not say if there are more.
 - `indicators` names those with a figure that is `accepted` or `confirmed`.
 - `is_doubtful`: the text may be wrong, and nobody has checked it. `is_cut`: only the beginning of the document is searched. That is so after 9,000 passages of up to 4,000 characters, or after five million characters, counting the title, countries and headings once for each passage.
 - `503` with `search_unavailable`: there is no index, it is being built for the first time, or it is too far behind.
+
+### Public figures
+
+`POST /v1/observations/search`
+
+```json
+{ "measures": ["environment.forest_cover.area"], "places": ["IE"], "from_year": 2010, "to_year": 2023, "offset": 0, "limit": 50 }
+```
+
+- All fields are optional. `document_uuid` asks for one document, in its order. Otherwise the order is measure, place, then the newest period first.
+- The years find every figure whose period touches them, and none without a period. `limit` is at most 5,000, `offset` at most 10,000.
+
+```json
+{
+  "total": 1,
+  "items": [{
+    "id": 812, "document_uuid": "7f1c...",
+    "indicator_key": "environment.forest_cover", "indicator": "Forest cover", "measure_key": "area", "measure": "Forest area",
+    "value": "808848", "unit": "ha", "quote": "In 2022, the forest area of Ireland was 808,848 ha.",
+    "period": "2022", "period_start": "2022-01-01", "period_end": "2023-01-01", "place": "Ireland", "place_code": "IE",
+    "page": 9, "block": null, "row": null, "is_confirmed": false,
+    "conflicts": [{ "id": 97, "document_uuid": "a03e...", "value": "800000", "unit": "ha", "page": 4, "row": null }]
+  }],
+  "documents": { "7f1c...": { "title": "...", "bundle": "research_report" }, "a03e...": { "title": "...", "bundle": "dataset" } },
+  "measures": [{ "key": "environment.forest_cover.area", "indicator": "Forest cover", "measure": "Forest area", "count": 1 }],
+  "places": [{ "key": "IE", "name": "Ireland", "count": 1 }]
+}
+```
+
+- The conflicting figure in this example is made up.
+- Only figures that are `accepted` or `confirmed`, in the newest revision. Doubtful ones are not even counted. `is_confirmed` says whether a person looked at it.
+- `conflicts` follows the same rules, so it can be shorter here than in the CMS.
+- `documents` names every document in the items and their conflicts.
+- `measures` and `places` count what the other choices leave. Figures without a known place are not in `places`.
+- It reads the database and not the index, so a change counts as soon as the engine knows it.
+- `503` with `figures_unavailable`: the answer took more than five seconds, or the database is away.
 
 ## Errors
 
@@ -198,4 +237,4 @@ RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` an
 
 ## Draft for M4 and M5: web to engine
 
-`GET /v1/observations`, `GET /v1/indicators`, `GET /v1/domains/{key}/dashboard`, `POST /v1/answers`. Every observation and every answer includes `sources[]` with document UUID, version, and page or section.
+`GET /v1/domains/{key}/dashboard`, `POST /v1/answers`. Every answer includes `sources[]` with document UUID, version, and page or section.

@@ -85,6 +85,7 @@ erDiagram
     jsonb doubts
     numeric confidence
     text status
+    boolean is_current "false once a newer revision came"
     text pack_version
     smallint schema_version
     text fingerprint
@@ -103,7 +104,7 @@ erDiagram
 - **Decisions of people outlive a new reading.** `observation_review` is only added to. It belongs to a document, the hash of a file and the fingerprint of a figure: its value, unit, period, place, original text, quote and position. If a newer engine reads the same, the decision holds. If it reads something else, a person looks again. Withdrawing the document deletes them too.
 - **`numeric`, not floating point**, with the original text beside the normalised value.
 - **Absence is absence.** `value` is `NOT NULL`; if nothing was found there is no row.
-- **Indexes:** B-tree on `(indicator_key, measure_key, place_code)`, GiST on `period` for overlap queries, unique `(document_id, revision_id)`, and a partial index on unfinished jobs for the sweeper.
+- **Indexes:** B-tree on what a figure is about and its value, only for current figures that nobody rejected, for conflicts; unique `(document_id, revision_id)`, and a partial index on unfinished jobs for the sweeper.
 - **How a file was read is recorded:** `processing_job.source_format` has the encoding, the delimiter and the first record of a table, or the number of pages and those without text, once per job.
 - **A section always has a source:** a page, a range of rows, or a range of blocks. The database enforces it.
 - **Blocks** are the paragraphs and tables of a Word file that are not empty, counted from 1. Word files have no pages: Word makes them for display, and they differ between computers. So a citation names the headings and the block. A table in such a file has both, its block and its rows.

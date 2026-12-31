@@ -145,10 +145,10 @@ The search takes a JSON body, because a signature does not cover a query string:
 
 - The conflicting figure in this example is made up.
 - `value` is text, so that no digit is lost. `period_end` is the day after the last.
-- `counts` here, and `observations` in the status, are `null` if nobody has looked for figures: the file was not read yet, its domain has no pack, or it was last read before the engine could look for figures. Reprocessing looks for them. Zero means that there are none.
+- `counts` here, and `observations` in the status, are `null` if nobody has looked for figures: the file was not read yet, its domain has no pack, reading it left no time, or it was last read before the engine could look for figures. Reprocessing looks for them. Zero means that there are none.
 - What the document does not say is `null`. A place without a code is not in our list.
 - `doubts` says why a figure needs a person. [ADR 7](adr/0007-confidence-and-review.md) explains them.
-- `conflicts` has up to five figures of current revisions, also in the same document, for the same measure, unit, place and period that differ by more than 1% of the larger one. If there are more, it has the lowest and the highest. Rejected figures have no conflicts and are none. **They can come from restricted documents. The CMS must check access to each before it shows anything of it.**
+- `conflicts` has up to five figures of current revisions, also in the same document, for the same measure, unit, place and period that differ by more than 1% of the larger one. If there are more, it has those that differ most: the lowest of the lower ones and the highest of the higher ones, up to five in all. Rejected figures have no conflicts and are none. **They can come from restricted documents. The CMS must check access to each before it shows anything of it.**
 
 A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirmed", "reviewer": "<UUID of the user>"}`, or `rejected`. The answer has the new `counts`. The CMS has checked that this user may decide. It is about exactly these figures. The last decision counts, and all are kept. If the answer gets lost, the CMS sends the same `decision_id` again, and the engine changes nothing the second time. It also holds when the same file is read again and the figure has the same reading, quote and position there. Otherwise a person decides anew.
 

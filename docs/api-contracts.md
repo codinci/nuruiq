@@ -182,10 +182,10 @@ A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirme
 ```
 
 - **Only public documents**, also in `total` and `facets`. [ADR 8](adr/0008-roles-and-search.md) says who will see more after signing in.
-- `passages` has up to three. `text` is what the document says, in parts. It is not HTML and must be escaped.
+- `passages` has up to three. `text` is what the document says, in parts. It is not HTML and must be escaped. In a table, ` | ` stands between the cells.
 - A facet counts what the other filters leave, so it still offers the values that were not chosen. It has the 300 most frequent ones at most, and does not say if there are more.
 - `indicators` names those with a figure that is `accepted` or `confirmed`.
-- `is_doubtful`: the text may be wrong, and nobody has checked it. `is_cut`: the document has more than about five million characters, and only the first are searched.
+- `is_doubtful`: the text may be wrong, and nobody has checked it. `is_cut`: only the beginning of the document is searched. That is so after 9,000 passages of up to 4,000 characters, or after five million characters, counting the title, countries and headings once for each passage.
 - `503` with `search_unavailable`: there is no index, it is being built for the first time, or it is too far behind.
 
 ## Errors

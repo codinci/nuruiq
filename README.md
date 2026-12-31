@@ -4,11 +4,11 @@
 
 An open-source platform that turns documents into searchable, structured data in which every figure can be traced to its source. Environmental intelligence is the first domain; the core is not specific to it.
 
-**Status: M3 done.** A CSV, Word or PDF file published in the Drupal CMS is sent to the engine, which stores its text and looks for figures about eight environmental indicators. Each figure keeps its source. Doubtful ones wait until a person confirms or rejects them, and in new reports that is nearly all of them ([how good it is](docs/progress.md#how-good-it-is)). Search, the web portal and AI features are designed but not built. See [PLAN.md](PLAN.md).
+**Status: M3 done, M4 in progress.** A CSV, Word or PDF file published in the Drupal CMS is sent to the engine, which stores its text and looks for figures about eight environmental indicators. Each figure keeps its source. Doubtful ones wait until a person confirms or rejects them, and in new reports that is nearly all of them ([how good it is](docs/progress.md#how-good-it-is)). The public portal searches all public documents and shows the page of each passage. Figures in the portal, signing in and AI features are designed but not built. See [PLAN.md](PLAN.md).
 
 ## Run it
 
-Needs Docker with about 1 GB of free memory, and a POSIX shell (Git Bash on Windows).
+Needs Docker with about 2.5 GB of free memory, and a POSIX shell (Git Bash on Windows).
 
 ```sh
 git clone https://github.com/codinci/nuruiq.git && cd nuruiq
@@ -20,7 +20,7 @@ sh scripts/init-env.sh          # writes .env with random secrets
 docker compose up -d --build    # the first start installs Drupal; allow several minutes
 ```
 
-Open <http://localhost:8090/user/login>. The user is `admin`; the password is `DRUPAL_ADMIN_PASSWORD` in `data-intelligence-infrastructure/.env`.
+The portal is at <http://localhost:8091>, and the CMS at <http://localhost:8090/user/login>. The user is `admin`; the password is `DRUPAL_ADMIN_PASSWORD` in `data-intelligence-infrastructure/.env`.
 
 ```sh
 sh tests/smoke.sh                                # HTTP checks on the running stack
@@ -35,9 +35,9 @@ Each is an independent repository, checked out inside this directory ([why](docs
 | Repository | Owns | State |
 |---|---|---|
 | [`data-intelligence-cms`](https://github.com/codinci/data-intelligence-cms) | Documents, editorial workflow, users, access decisions | Working |
-| [`data-intelligence-infrastructure`](https://github.com/codinci/data-intelligence-infrastructure) | Compose stack, proxy, cross-service tests | Working for the CMS and engine |
-| [`data-intelligence-engine`](https://github.com/codinci/data-intelligence-engine) | Extraction, indicators, search index, AI | Extraction and figures work |
-| [`data-intelligence-web`](https://github.com/codinci/data-intelligence-web) | Public portal | M4 |
+| [`data-intelligence-infrastructure`](https://github.com/codinci/data-intelligence-infrastructure) | Compose stack, proxy, cross-service tests | Working |
+| [`data-intelligence-engine`](https://github.com/codinci/data-intelligence-engine) | Extraction, indicators, search index, AI | Extraction, figures and search work |
+| [`data-intelligence-web`](https://github.com/codinci/data-intelligence-web) | Public portal | Search and document pages work |
 
 ## Documentation
 

@@ -22,6 +22,9 @@ Checked on 2026-12-28 against Packagist, PyPI, npm and Docker Hub. Versions for 
 | httpx | 0.29 | BSD-3-Clause | Six requests to OpenSearch. Its own client is Apache-2.0, but brings gRPC and Protocol Buffers along |
 | pytest, Ruff, mypy, uv | see `uv.lock` | MIT, MIT, MIT, MIT or Apache-2.0 | Not in the production image, except uv |
 | PHPUnit, PHPStan, Coder | from `drupal/core-dev` | BSD, MIT, GPL | Development image only |
+| Next.js, React | 16.5.3, 19.3.1 | MIT | The portal. Pages are made on the server |
+| TypeScript, ESLint, Vitest | 6, 9, 5.1.2 | Apache-2.0, MIT, MIT | Checks of the portal |
+| Playwright, axe-core | 1.66.1, 4.14.1 | Apache-2.0, MPL-2.0 | Browser and accessibility tests. Not in the product |
 
 No contributed Drupal modules are installed.
 
@@ -35,8 +38,9 @@ No contributed Drupal modules are installed.
 | python-docx | 1.2.0 | MIT | Not used. It loads the whole document into memory, and leaves out tracked changes and text boxes without saying so. The Python standard library is enough |
 | **PyMuPDF** | 2.3 | **AGPL or commercial** | Avoid: it would put its terms on the whole engine |
 | Ollama | 0.40.26 on the host | MIT | Installed, with no models. Model licences vary; check each |
-| Next.js, React, Tailwind | 16.5.3, 19.3.1, 4.3.5 | MIT | Good |
-| TypeScript | 7.1.2 | Apache-2.0 | New major version; check lint and editor tooling in M4 |
+| Tailwind | 4.3.5 | MIT | Not used. The portal needs one short stylesheet |
+| TypeScript 7 | 7.1.2 | Apache-2.0 | Not yet. The portal uses 6, which the lint rules support |
+| sharp | | Apache-2.0, with LGPL libvips | Comes with Next.js to resize pictures. Left out of the image, because the portal shows none |
 | ECharts, TanStack Query | 6.1.0, 5.109.0 | Apache-2.0, MIT | Good |
 | MapLibre GL | 6.23.1 | BSD-3-Clause | Good. Needs a tile source: self-host, since public tile servers restrict use |
 | Prometheus, Grafana | | Apache-2.0, AGPLv3 | Fine as unmodified services |

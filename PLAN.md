@@ -8,7 +8,7 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 | M1 Infrastructure and Drupal | Done | M0 |
 | M2 Document ingestion | Done | M1 |
 | M3 Data intelligence | Done | M2 |
-| M4 Search and frontend | | M3 |
+| M4 Search and frontend | In progress | M3 |
 | M5 AI and RAG | | M4 |
 | M6 General-purpose platform | | M3, M4 |
 | M7 Production readiness | | all |
@@ -46,11 +46,13 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 
 ## M4 Search and frontend
 
-- OpenSearch can be deleted and rebuilt from PostgreSQL without loss.
-- Index changes go through versioned indices and an alias switch.
-- Portal: catalogue, search with facets, document page, one environmental dashboard, map, comparison, export.
-- Every displayed figure links to its source page.
-- Keyboard-only use works; automated accessibility checks pass.
+- [x] OpenSearch can be deleted and rebuilt from PostgreSQL without loss.
+- [x] Index changes go through versioned indices and an alias switch.
+- [x] Portal: catalogue, search with facets, document page.
+- [ ] Portal: one environmental dashboard, map, comparison, export.
+- [ ] Every displayed figure links to its source page.
+- [ ] People sign in with their CMS account and see restricted documents as their role allows ([ADR 8](docs/adr/0008-roles-and-search.md)).
+- [ ] Keyboard-only use works, and automated accessibility checks pass, on every page. So far true for search and document pages.
 
 ## M5 AI and RAG
 

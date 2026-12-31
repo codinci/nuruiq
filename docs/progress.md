@@ -640,3 +640,45 @@ An automated reviewer read each change, again after each fix. Nothing was merged
 
 - A second person who labels some pages.
 - M4: search and the public portal.
+
+## M4: search and document pages, 2026-12-31
+
+M4 is not finished. This is its first part: the public portal without figures and without signing in.
+
+![Search in the portal](images/m4-search.png)
+
+[Clip](images/m4-search.mp4), [document page](images/m4-document.png), [on a phone](images/m4-search-phone.png)
+
+### What works
+
+- Search in the text of all public documents. Each result shows up to three passages and their page, rows or paragraph.
+- Filters by country, year, type, subject and language. The address holds the whole search, so it can be shared.
+- A page for each document, with its file and its source.
+- All of it works with the keyboard alone, and without scripts.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations, pytest | 1,142 tests pass |
+| Portal: ESLint, tsc, Vitest | 27 tests pass |
+| Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 24 tests pass |
+| Smoke test on a stack installed from empty volumes | 109 of 109 pass |
+| The same with two more checks, after the review, on the same stack and on GitHub from empty volumes | 111 of 111 pass |
+
+The pictures show 34 real reports, the same as in the [evaluation](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/README.md).
+
+**Not run:** load tests, a screen reader used by a person, other browsers than Chromium.
+
+### Known limitations
+
+- 25 of the 34 reports carry the note that the machine had doubts about their text, so the note says little.
+- In a report that repeats its title on each page, that line can be the passage that is shown.
+- Some countries appear under their formal name, such as "Islamic Republic of Iran".
+- After a document is restricted, the search can still show a passage until the CMS worker has told the engine, normally within seconds. Its page closes at once.
+
+### Verify by hand
+
+1. Start the stack, and publish a public and a restricted document as in [M3](#verify-by-hand-7).
+2. Open <http://localhost:8091> after about a minute. Only the public one is there, also when you search for words of the other.
+3. Open the restricted one at `/documents/dataset/<its UUID>`. The answer is "not found", as for a UUID that does not exist.

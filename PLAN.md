@@ -49,10 +49,11 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 - [x] OpenSearch can be deleted and rebuilt from PostgreSQL without loss.
 - [x] Index changes go through versioned indices and an alias switch.
 - [x] Portal: catalogue, search with facets, document page.
-- [ ] Portal: one environmental dashboard, map, comparison, export.
-- [ ] Every displayed figure links to its source page.
+- [x] Portal: figures with filters, and their export.
+- [ ] Portal: one environmental dashboard, map, comparison.
+- [x] Every displayed figure links to its source page. New views must keep to this.
 - [ ] People sign in with their CMS account and see restricted documents as their role allows ([ADR 8](docs/adr/0008-roles-and-search.md)).
-- [ ] Keyboard-only use works, and automated accessibility checks pass, on every page. So far true for search and document pages.
+- [ ] Keyboard-only use works, and automated accessibility checks pass, on every page. So far true for search, figures and document pages.
 
 ## M5 AI and RAG
 

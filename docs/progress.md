@@ -682,3 +682,43 @@ The pictures show 34 real reports, the same as in the [evaluation](https://githu
 1. Start the stack, and publish a public and a restricted document as in [M3](#verify-by-hand-7).
 2. Open <http://localhost:8091> after about a minute. Only the public one is there, also when you search for words of the other.
 3. Open the restricted one at `/documents/dataset/<its UUID>`. The answer is "not found", as for a UUID that does not exist.
+
+## M4: figures in the portal, 2026-12-31
+
+![Figures](images/m4-figures.png)
+
+[Clip](images/m4-figures.mp4), [figures of a document](images/m4-document-figures.png), [on a phone](images/m4-figures-phone.png)
+
+### What works
+
+- A list of the accepted and confirmed figures of public documents, with filters by measure, place and years.
+- Each figure links to its document, and to the page of the file where it stands. It says whether a person checked it, and which other sources disagree.
+- Export of up to 5,000 figures as CSV. If there are more, the name of the file says so.
+- The page of a document shows its figures.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Portal: ESLint, tsc, Vitest | 52 tests pass |
+| Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 33 tests pass |
+| Smoke test on a stack installed from empty volumes, before the fixes of the review | 117 of 117 pass |
+| The same on GitHub, with the fixes | 117 of 117 pass |
+
+In the demo with 34 real reports the system itself had accepted 2 of 477 figures. The pictures show those that match the hand-made labels of the evaluation, confirmed by a script.
+
+### Review
+
+A separate reviewer found three things that had to change: a file address such as `//other.example/a.pdf` could lead away from the CMS, the export gave contradicting values without their source, and it did not say when figures were missing. Two smaller ones: the ID of a document in capital letters was ignored, and one smoke check would have passed during an outage. All are fixed; for each of the first four there is now a test.
+
+### Known limitations
+
+- Few figures are public until people have reviewed them.
+- A sentence that names no place gets the country of its document. The portal says so; the export has an empty `place` next to the code.
+- Only a PDF opens at the page. For a table or a Word file, the row or paragraph is stated.
+
+### Verify by hand
+
+1. Publish a public document with figures as in [M3](#verify-by-hand-7), and confirm one.
+2. Open <http://localhost:8091/figures>. Only accepted and confirmed figures are there.
+3. Follow the page of a figure: the file opens there. Restrict the document: its figures are gone after some seconds, and the link leads to "not found".

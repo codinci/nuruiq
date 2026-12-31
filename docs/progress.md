@@ -761,3 +761,37 @@ A separate reviewer found that two very large values that differ only in the las
 - The years differ between countries. The page says so, and shows each year.
 - Water quality is not in the overview, because reports state it for a river or a station.
 - Large numbers are shown without their fraction. The list of figures has every digit.
+
+## M4: map and comparison, 2026-12-31
+
+![Comparison](images/m4-compare.png)
+
+[Clip](images/m4-compare.mp4), [on a phone](images/m4-compare-phone.png)
+
+### What works
+
+- A map with the newest figure of each country for one measure, and a table with the same values and their sources.
+- Up to six countries over time, each in its own chart with the same axes. Every point leads to its source.
+- If sources disagree, the map has stripes instead of a colour, and the charts show each value and draw no line there.
+- The server draws everything as SVG. There is no map service, and nobody else learns what is looked at.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Portal: ESLint, tsc, Vitest | 68 tests pass |
+| Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 45 tests pass |
+| Smoke test on a stack installed from empty volumes, before the fixes of the review | 120 of 120 pass |
+| Smoke test on GitHub, from empty volumes, after them; one check asks what two asked before | 119 of 119 pass |
+
+### Review
+ The last two wording fixes were not reviewed again.
+A separate reviewer found four things that had to change: figures that were only not loaded were called missing, equal values such as 5 and 5.0 got different colours, an axis could have the wrong one of two very large values, and a year from October to September was drawn outside its chart. Three smaller ones: figures for many years or in another unit were not counted, and a smoke check asked twice. All are fixed, those in the portal with tests.
+
+The chart of Ireland has the eleven years of Table 1 in its report, from 1918 to 2022. Its points agree with the quotes that the engine took from that table; the PDF itself was not compared again.
+
+### Known limitations
+
+- Small states are not on the map. They are named below it and are in the table.
+- Figures for more than a year, such as an average from 1990 to 2020, are not in the charts. The number of them is stated.
+- The steps of the map hold about as many countries each, so their widths differ. The legend shows them.

@@ -779,8 +779,13 @@ A separate reviewer found that two very large values that differ only in the las
 
 | Check | Result |
 |---|---|
-| Portal: ESLint, tsc, Vitest | 65 tests pass |
+| Portal: ESLint, tsc, Vitest | 68 tests pass |
 | Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 45 tests pass |
+| Smoke test on a stack installed from empty volumes, before the fixes of the review | 120 of 120 pass |
+
+### Review
+
+A separate reviewer found four things that had to change: figures that were only not loaded were called missing, equal values such as 5 and 5.0 got different colours, an axis could have the wrong one of two very large values, and a year from October to September was drawn outside its chart. Three smaller ones: figures for many years or in another unit were not counted, and a smoke check asked twice. All are fixed, those in the portal with tests.
 
 The chart of Ireland has the eleven years of Table 1 in its report, from 1918 to 2022. Its points agree with the quotes that the engine took from that table; the PDF itself was not compared again.
 

@@ -800,7 +800,7 @@ The chart of Ireland has the eleven years of Table 1 in its report, from 1918 to
 
 ![Signed in as a researcher](images/m4-signed-in.png)
 
-[Clip](images/m4-sign-in.mp4), [as a visitor](images/m4-visitor.png), [as a reviewer](images/m4-reviewer.png), [on a phone](images/m4-signed-in-phone.png)
+[Clip](images/m4-sign-in.mp4), [the same as a visitor](images/m4-visitor.png), [a restricted document](images/m4-restricted-document.png), [signed out](images/m4-signed-out.png), [on a phone](images/m4-signed-in-phone.png). Both restricted reports are published openly in reality; they are restricted here only for the demo.
 
 ### What works
 
@@ -825,6 +825,7 @@ The chart of Ireland has the eleven years of Table 1 in its report, from 1918 to
 
 - A restricted document cannot be shared with chosen people.
 - Signing out of the portal does not end the session in the CMS. The portal says so.
+- Files are opened from the CMS, with the session there. If it has ended before that of the portal, the page of the document says where to sign in again.
 - After eight hours, people sign in again.
 - `/jsonapi/user/user` in the CMS lists the names of accounts to everybody, as before ([threat model](threat-model.md#accepted-for-now)).
 

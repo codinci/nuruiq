@@ -83,4 +83,3 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 ## Decisions needed from you
 
 1. Who can be the second reader of the labelled figures? One developer wrote them all.
-2. By M4: how portal users sign in, if the portal is to serve more than public documents ([architecture](docs/architecture.md#who-may-see-what)).

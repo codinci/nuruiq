@@ -37,6 +37,7 @@ First version, December 2026. Review it at each milestone.
 | Hostile PDF: decompression bomb, endless nesting, damaged structure | Parser written in Python; limits on pages, characters, drawings, time and memory per process; every error of the library becomes a lasting error code; its table of names is emptied for each file, because it would grow for ever | pytest; public test files of pdf.js and pdfplumber; damaged files |
 | Text that only a program sees: under black bars or other opaque shapes, invisible, in the colour of its background, outside the page | Left out, with the warning `hidden_text`. Exceptions are listed in the [progress notes](progress.md#m2-pdf-files-2026-12-29) | pytest; smoke test; comparison with rendered pages, public and random |
 | Conflicts that tell of a restricted document | The engine names them only to the CMS. The CMS stores a UUID and IDs, checks access for each viewer, and shows only what the current revision says | PHPUnit; smoke test |
+| Restricted document found by a search, or told by a count or filter | The access level is a part of the query. A document whose change the index does not have yet is left out. The portal key opens only the search | pytest with a real OpenSearch |
 | A figure in a report that nobody measured: a plan, a target, a share of something else | Accepted only from a confidence of 0.8, which needs rules that know every word that they see around it. Others need a person, or are dropped below 0.05. The confidence is a ranking, not a probability ([ADR 7](adr/0007-confidence-and-review.md)). It lowers the risk and does not remove it: a rule can misread a word or a scale | pytest; labelled reports |
 | A decision about a figure that is lost, repeated or moved to another figure | Queued in the database, sent with an ID that makes repeats harmless, tied to the exact reading of the figure | PHPUnit, pytest |
 | Text that is made to keep the finder busy | It looks at the time between sections, stops when that is up, and says so; the text is stored. If a single section takes too long, the whole job fails with `timeout` | pytest; random text |
@@ -68,6 +69,6 @@ First version, December 2026. Review it at each milestone.
 | Formulas in exported CSV | Escape cells that start with `=`, `+`, `-` or `@` |
 | Prompt injection in a document | Document text is data in a delimited block. The model has no tools and no secrets. Output must match a schema, and cited passages must exist. Assume injection will sometimes succeed, and limit what it can achieve |
 | Restricted text leaking through AI answers | Filter by access level inside the retrieval query, before any text reaches the model |
-| Leaks through counts, facets or caches | Same filter on aggregations; the scope is part of every cache key |
-| Access removed but the index is stale | Removals go before new documents and are never given up (done). A daily reconciliation compares both sides |
+| Leaks through caches of the portal | The scope is part of every cache key |
+| The CMS and the engine disagree about who may see a document | Removals go before new documents and are never given up (done). A daily reconciliation compares both sides |
 | Figures that a model invents (M5) | As now: every value needs a source span in which that value occurs |

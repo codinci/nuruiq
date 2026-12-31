@@ -817,7 +817,7 @@ The chart of Ireland has the eleven years of Table 1 in its report, from 1918 to
 | CMS: phpcs, PHPStan, PHPUnit, composer audit | 155 tests pass, no advisories |
 | Portal: ESLint, tsc, Vitest | 69 tests pass |
 | Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 58 tests pass |
-| Smoke test on a stack installed from empty volumes, where four roles sign in through Drupal | 141 of 141 pass |
+| Smoke test on a stack installed from empty volumes, where four roles sign in through Drupal, after the fixes of the review | 142 of 142 pass |
 
 **Not run:** load tests, a screen reader used by a person, other browsers than Chromium, HTTPS, an update of an older installation with documents.
 

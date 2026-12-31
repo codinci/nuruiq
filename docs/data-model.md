@@ -93,6 +93,7 @@ erDiagram
     bigint id PK
     char sha256
     text fingerprint
+    uuid decision_id "from the CMS, recognises a repeat"
     text decision "confirmed or rejected"
     uuid reviewer
   }

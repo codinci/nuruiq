@@ -150,7 +150,7 @@ The search takes a JSON body, because a signature does not cover a query string:
 - `doubts` says why a figure needs a person. [ADR 7](adr/0007-confidence-and-review.md) explains them.
 - `conflicts` has up to five figures of current revisions, also in the same document, for the same measure, unit, place and period that differ by more than 1% of the larger one. If there are more, it has the lowest and the highest. Rejected figures have no conflicts and are none. **They can come from restricted documents. The CMS must check access to each before it shows anything of it.**
 
-A decision is `{"ids": [812], "decision": "confirmed", "reviewer": "<UUID of the user>"}`, or `rejected`. The CMS has checked that this user may decide. It is about exactly these figures. The last decision counts, and all are kept. It also holds when the same file is read again and the figure has the same reading, quote and position there. Otherwise a person decides anew.
+A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirmed", "reviewer": "<UUID of the user>"}`, or `rejected`. The answer has the new `counts`. The CMS has checked that this user may decide. It is about exactly these figures. The last decision counts, and all are kept. If the answer gets lost, the CMS sends the same `decision_id` again, and the engine changes nothing the second time. It also holds when the same file is read again and the figure has the same reading, quote and position there. Otherwise a person decides anew.
 
 ### Errors
 

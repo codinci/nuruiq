@@ -703,6 +703,7 @@ The pictures show 34 real reports, the same as in the [evaluation](https://githu
 | Portal: ESLint, tsc, Vitest | 52 tests pass |
 | Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 33 tests pass |
 | Smoke test on a stack installed from empty volumes, before the fixes of the review | 117 of 117 pass |
+| The same on GitHub, with the fixes | 117 of 117 pass |
 
 In the demo with 34 real reports the system itself had accepted 2 of 477 figures. The pictures show those that match the hand-made labels of the evaluation, confirmed by a script.
 

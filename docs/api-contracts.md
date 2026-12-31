@@ -200,7 +200,7 @@ Three questions, signed [in the same way](#request-signing) with a key of the po
 ```
 
 - All fields are optional. `document_uuid` asks for one document, in its order. Otherwise the order is measure, place, then the newest period first.
-- `"newest": true` leaves, for each measure and place, only the figures of the newest period that has begun. If they disagree, all of them are there. Figures without a period or a known place are left out. The other filters apply first.
+- `"newest": true` leaves, for each measure and place, only the figures of the newest period that has begun. The newest is the one that starts last, so 2023 comes before 1990 to 2024. If they disagree, all of them are there. Figures without a period or a known place are left out. The other filters apply first.
 - The years find every figure whose period touches them, and none without a period. `limit` is at most 5,000, `offset` at most 10,000.
 
 ```json

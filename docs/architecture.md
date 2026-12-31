@@ -29,8 +29,8 @@ flowchart LR
   cms --> files
   proxy --> web
   web -- JSON:API --> cms
-  web -- signed search --> api
-  web -. figures, answers .-> api
+  web -- signed search, figures --> api
+  web -. answers .-> api
   sender --> maria
   sender --> files
   sender -- signed push, status poll --> api

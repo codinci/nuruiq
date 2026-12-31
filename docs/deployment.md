@@ -67,7 +67,7 @@ docker compose up -d --build                     # updates the CMS, then starts 
 
 - Set `CMS_BUILD_TARGET=prod`, `APP_ENV=prod`, `CMS_CONFIG_IMPORT=true` and the real host in `DRUPAL_TRUSTED_HOSTS`.
 - Remove the bind mounts of `config/sync`, `modules/custom` and `scripts` in `compose.yaml`; the production image contains them.
-- Give the portal its own host name, and set `CMS_PUBLIC_URL` to the public address of the CMS: links to files lead there.
+- Give the portal its own host name, and set `CMS_PUBLIC_URL` to the public address of the CMS: links to files lead there. Set `PORTAL_PUBLIC_URL` to that of the portal: the sources in an exported table lead there.
 - Terminate TLS at the proxy and forward the original scheme.
 - Supply secrets as files, through `DB_PASSWORD_FILE`, `DRUPAL_HASH_SALT_FILE`, `DRUPAL_ADMIN_PASSWORD_FILE` and `INGESTION_SECRET_FILE`. The engine reads plain variables only.
 - Run cron from a scheduler and remove `automated_cron`, which runs during page requests.

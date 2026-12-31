@@ -565,8 +565,8 @@ The engine looks for figures about eight environmental indicators in each file t
 ### Implemented
 
 - **Domain packs** ([ADR 6](adr/0006-domain-packs.md)): the eight indicators with their measures and units are in one TOML file, which is validated when it is read.
-- **Finder** ([ADR 7](adr/0007-confidence-and-review.md)): rules read sentences and tables. A figure is accepted only if every word around it is understood. Each doubt has a name.
-- **Storage and review**: figures are stored with the text in one transaction, with value, unit, period, place, original text, page or row, confidence and versions. Contradictions are reported. Decisions are kept and hold when the file is read again.
+- **Finder** ([ADR 7](adr/0007-confidence-and-review.md)): rules read sentences and tables. A figure is accepted only if the rules know every word that they see around it. Each doubt has a name. What is almost certainly no figure of an indicator is dropped.
+- **Storage and review**: figures are stored with the text in one transaction, with value, unit, original text, period and place if they are stated, page or row, confidence and versions. Contradictions are reported. Decisions are kept and hold when the file is read again.
 - **Figures page** in the CMS: filter by status, confirm or reject several at once, see other reports that disagree, if you may see them. Decisions wait in a queue while the engine is away.
 - **Evaluation**: 245 figures in 34 real reports, labelled by hand, in the `evaluation` directory of the engine.
 
@@ -578,7 +578,7 @@ The engine looks for figures about eight environmental indicators in each file t
 | 11 that it was improved with | 2 of 2 | 24 of 40 (60%) | 24 of 47 (51%) |
 | **14 that it had never seen** | none accepted | **11 of 27 (41%)** | **11 of 36 (31%)** |
 
-In reports that it was not built with, it misses most figures, and a person has to check all that it finds. All labels are from one developer. Three of the unseen set are known to be too generous; without the figures concerned it would be 30% and 22%. [How it was counted](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/README.md).
+In reports that it was not built with, it misses most figures, and a person has to check all that it finds. All labels are from one developer. Three of the unseen set are known to be too generous; if those figures counted as wrong, it would be 30% and 22%. [How it was counted](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/README.md).
 
 ### Test results
 
@@ -606,13 +606,13 @@ An automated reviewer read each change, again after each fix. Nothing was merged
 
 - A contradiction in a restricted document is named only to the CMS, which checks access for each viewer. The smoke test first proves that a reviewer sees it, and then that a researcher does not.
 - Quotes from documents are shown as plain text.
-- The search for figures ends when its time is up, and says so.
+- The search for figures looks at the time between sections, ends when that is up, and says so. A single section that takes too long makes the whole job fail.
 - More in the [threat model](threat-model.md).
 
 ### Known limitations
 
 - English only. Figures in charts and pictures are not found, nor are most in unusual tables.
-- The finder still accepts some rare scales that it does not know, such as "x10¹ ha" or "x1e3 ha".
+- The finder can still accept a wrong figure. Some rare scales are known to pass, such as "x10¹ ha" or "x1e3 ha".
 - A contradiction is shown at the document that was read last. The other one shows it after it is read again.
 - Only the same period is compared: 2020 and 2019/2020 never contradict each other.
 - Of a document with very many figures, the CMS copies only 2,000, doubtful ones first, and says so.
@@ -621,7 +621,8 @@ An automated reviewer read each change, again after each fix. Nothing was merged
 
 ### Verify by hand
 
-1. Start the stack and sign in as `admin`. Create a Dataset with this CSV, domain Environment, access level Public, and publish it:
+1. Start the stack and sign in as `admin`. At `/admin/people/create`, create a user with the role Researcher.
+2. Create a Dataset with this CSV, domain Environment and access level Public. Take it to Editorial Review, Approved and Published, as in [M1](#verify-by-hand):
 
    ```
    Country,Year,Forest area (ha)
@@ -630,10 +631,10 @@ An automated reviewer read each change, again after each fix. Nothing was merged
    Ethiopia,,700
    ```
 
-2. Open its **Figures** tab after about a minute. 500 ha for Kenya is accepted. 700 ha needs a check, because it has no year. Uganda has no row, because the report has no value.
-3. Publish a second one with 600 for Kenya and access level Restricted. Its page says that another document says 500 ha.
-4. Process the first one again at **Content > Processing**. Now its page says that another document says 600 ha. Sign in as a researcher: that line is gone.
-5. Confirm 700 ha, and process the document again. The decision still holds.
+3. Open its **Figures** tab after about a minute. It shows what needs a check: 700 ha, because it has no year. Choose **All**: 500 ha for Kenya is accepted. Uganda has no row, because the report has no value.
+4. Publish a second one in the same way, with 600 for Kenya and access level Restricted. Under **All**, its page says that another document says 500 ha.
+5. Process the first one again at **Content > Processing**. Now its page, under **All**, says that another document says 600 ha. Look at it as the researcher in a private window: that line is not there.
+6. As `admin`, confirm 700 ha, and process the document again. The decision still holds.
 
 ### Outstanding
 

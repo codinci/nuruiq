@@ -39,7 +39,7 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 ## M3 Data intelligence
 
 - [x] Domain packs are validated data files; the environment pack defines the eight indicators.
-- [x] Each observation has a value, unit, period, place, document version, page or section, method, confidence and schema version.
+- [x] Each observation has a value, unit, document version, page or section, method, confidence and schema version, and the period and place if the document states them.
 - [x] A missing value stays missing. Conflicting observations are stored side by side and reported.
 - [x] Low-confidence observations wait for human review.
 - [x] Precision and recall are measured on a hand-labelled set and published, whatever they are: on reports it had never seen, the finder found 31% of the figures ([progress](docs/progress.md#m3-data-intelligence-2026-12-31)).

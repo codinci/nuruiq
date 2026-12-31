@@ -37,9 +37,9 @@ First version, December 2026. Review it at each milestone.
 | Hostile PDF: decompression bomb, endless nesting, damaged structure | Parser written in Python; limits on pages, characters, drawings, time and memory per process; every error of the library becomes a lasting error code; its table of names is emptied for each file, because it would grow for ever | pytest; public test files of pdf.js and pdfplumber; damaged files |
 | Text that only a program sees: under black bars or other opaque shapes, invisible, in the colour of its background, outside the page | Left out, with the warning `hidden_text`. Exceptions are listed in the [progress notes](progress.md#m2-pdf-files-2026-12-29) | pytest; smoke test; comparison with rendered pages, public and random |
 | Conflicts that tell of a restricted document | The engine names them only to the CMS. The CMS stores a UUID and IDs, checks access for each viewer, and shows only what the current revision says | PHPUnit; smoke test |
-| A figure in a report that nobody measured: a plan, a target, a share of something else | Accepted only if every word around it is understood; the rest needs a person | pytest; labelled reports |
+| A figure in a report that nobody measured: a plan, a target, a share of something else | Accepted only if the rules know every word that they see around it; the rest needs a person. It lowers the risk and does not remove it: a rule can misread a word or a scale | pytest; labelled reports |
 | A decision about a figure that is lost, repeated or moved to another figure | Queued in the database, sent with an ID that makes repeats harmless, tied to the exact reading of the figure | PHPUnit, pytest |
-| Text that is made to keep the finder busy | It stops when its time is up and says so; the text is stored all the same | pytest; random text |
+| Text that is made to keep the finder busy | It looks at the time between sections, stops when that is up, and says so; the text is stored. If a single section takes too long, the whole job fails with `timeout` | pytest; random text |
 | Disguised file in the CMS | Every upload is checked: a PDF, Word or CSV file must have such content. The engine checks it again, thoroughly | PHPUnit; 131 public Word files |
 | Vulnerable PHP packages | `composer audit` in CI | Failed on 2026-12-28 for `masterminds/html5` and `egulias/email-validator`; both updated the same day |
 
@@ -47,7 +47,7 @@ First version, December 2026. Review it at each milestone.
 
 | Gap | Risk | Planned |
 |---|---|---|
-| A withdrawn document stays in the engine until the CMS worker reaches it, normally for seconds, during an outage for longer | Nothing reads from the engine yet. Later, someone could still find it for that time | M4: readers check with the CMS, or the delay is accepted |
+| A withdrawn document stays in the engine until the CMS worker reaches it, normally for seconds, during an outage for longer | Only the CMS worker reads from the engine. For that time, a contradiction in the withdrawn document can still be found, but the CMS does not show it. From M4 on, somebody could find the text | M4: readers check with the CMS, or the delay is accepted |
 | Deleting a single old revision in the CMS does not remove it from the engine | The engine keeps earlier published versions until the document is withdrawn | Before anything reads old versions |
 | Whoever writes a public report can put a wrong figure in it | It is accepted if it is written clearly. It is shown with its source, and with figures that disagree | Not planned: the platform says what a document states, not what is true |
 | Backups keep withdrawn documents | A restore brings them back in the engine | M7: compare both sides after a restore |

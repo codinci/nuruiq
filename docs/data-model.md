@@ -52,6 +52,7 @@ erDiagram
   document {
     uuid id PK "node UUID"
     text access_level "restricted unless told otherwise"
+    uuid owner "account in the CMS, may read it too"
     bigint removed_revision_id "outlives the content"
   }
   document_version {

@@ -61,13 +61,18 @@ docker compose up -d --build                     # updates the CMS, then starts 
 
 **After an update that adds a file format,** run `docker compose exec cms dr nuruiq:ingest:retry`. It processes the documents again that failed with `unsupported_format`.
 
+**After the update that brings signing in,** run `sh scripts/init-env.sh` for the two new secrets, and start once with `CMS_CONFIG_IMPORT=true`. Drupal then sends all documents again, so that the engine learns whom they belong to. The search index is built anew; until then searches get `503`.
+
 **Rotate the key** without an interruption: give the engine both, `ENGINE_INGESTION_KEYS=cms:OLD,cms2:NEW`; switch the CMS worker to `cms2`; then remove the old one. The Compose file has a single key, so locally just change it and restart.
+
+`ENGINE_READER_KEYS` works the same way for `READER_SECRET`, with which the CMS signs who a reader is. After a change of `PORTAL_OAUTH_SECRET`, restart the CMS and the portal; everybody has to sign in again. So does deleting `private.key` and `public.key` in the volume `cms-keys`: `cms-init` makes new ones.
 
 ## Before a production deployment
 
 - Set `CMS_BUILD_TARGET=prod`, `APP_ENV=prod`, `CMS_CONFIG_IMPORT=true` and the real host in `DRUPAL_TRUSTED_HOSTS`.
 - Remove the bind mounts of `config/sync`, `modules/custom` and `scripts` in `compose.yaml`; the production image contains them.
 - Give the portal its own host name, and set `CMS_PUBLIC_URL` to the public address of the CMS: links to files lead there. Set `PORTAL_PUBLIC_URL` to that of the portal: the sources in an exported table lead there.
+- With an `https` address in `PORTAL_PUBLIC_URL`, the cookie of the portal goes only over HTTPS. The CMS and the portal need different host names: a browser sends cookies to every port of one host.
 - Terminate TLS at the proxy and forward the original scheme.
 - Supply secrets as files, through `DB_PASSWORD_FILE`, `DRUPAL_HASH_SALT_FILE`, `DRUPAL_ADMIN_PASSWORD_FILE` and `INGESTION_SECRET_FILE`. The engine reads plain variables only.
 - Run cron from a scheduler and remove `automated_cron`, which runs during page requests.
@@ -88,4 +93,4 @@ docker compose up -d
 
 Back up PostgreSQL too. The engine files can be sent again by the CMS. Redis needs no backup.
 
-Back up MariaDB and the `cms-private` volume at the same time; one without the other leaves broken references. Keep `DRUPAL_HASH_SALT`. This procedure has not been rehearsed (M7).
+Back up MariaDB and the `cms-private` volume at the same time; one without the other leaves broken references. Keep `DRUPAL_HASH_SALT`. The volume `cms-keys` needs no backup: without it, everybody signs in again. This procedure has not been rehearsed (M7).

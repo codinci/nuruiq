@@ -9,6 +9,7 @@ Checked on 2026-12-28 against Packagist, PyPI, npm and Docker Hub. Versions for 
 | Drupal | 11.5.1 | GPL-2.0+ | Security support until [December 2028](https://www.drupal.org/about/core/policies/core-release-cycles/schedule). See [ADR 2](adr/0002-drupal-11-5.md) |
 | PHP | 8.5.14 | PHP-3.01 | Drupal 11.5 accepts 8.3 or later; Drupal 12 needs 8.5 |
 | Drush | 15.0.1 | GPL-2.0+ | Adds commands to core's `dr`; the `drush` command itself is gone |
+| Simple OAuth | 6.1.5 | GPL-2.0+ | Signing in to the portal ([ADR 9](adr/0009-signing-in.md)). Brings Consumers 1.24 (GPL-2.0+), lcobucci/jwt 5.7 (BSD-3-Clause), and league/oauth2-server 9.5 with ten small packages (MIT) |
 | MariaDB | 11.8.10 (LTS) | GPL-2.0 | Drupal 12 needs [10.11 or later](https://www.drupal.org/about/core/blog/announcing-drupal-1200-platform-requirements) |
 | Nginx | 1.30.9 | BSD-2-Clause | Stable branch |
 | Python | 3.13.18 | PSF-2.0 | Supported by every package used |
@@ -26,7 +27,7 @@ Checked on 2026-12-28 against Packagist, PyPI, npm and Docker Hub. Versions for 
 | TypeScript, ESLint, Vitest | 6, 9, 5.1.2 | Apache-2.0, MIT, MIT | Checks of the portal |
 | Playwright, axe-core | 1.66.1, 4.14.1 | Apache-2.0, MPL-2.0 | Browser and accessibility tests. Not in the product |
 
-No contributed Drupal modules are installed.
+Simple OAuth and Consumers are the only contributed Drupal modules.
 
 ## Candidates
 

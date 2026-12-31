@@ -1,6 +1,6 @@
 # 8. Who sees what in the portal, and how search enforces it
 
-Status: accepted, December 2026. Search in public documents is implemented; sign-in follows later in M4.
+Status: accepted, December 2026. [ADR 9](0009-signing-in.md) says how people sign in.
 
 ## Context
 
@@ -25,7 +25,7 @@ This is about published documents. Sharing a restricted document with chosen peo
 
 **A late write changes nothing.** PostgreSQL numbers all writes to the index, and OpenSearch refuses one with a lower number than what it has. It remembers that of a deleted document for an hour, far longer than a request can last.
 
-**The portal has its own key**, which opens the search and nothing else.
+**The portal has its own key**, which opens the search and the figures of public documents. For more, it needs a pass that the CMS signed for the reader ([ADR 9](0009-signing-in.md)).
 
 ## Alternatives
 

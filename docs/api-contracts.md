@@ -14,7 +14,7 @@ The proxy sets `X-Correlation-ID` on every response and passes it to the CMS. A 
 
 ## CMS to engine
 
-Under `/v1`. Breaking changes get a new prefix. Only the CMS worker can reach the engine; the proxy does not expose it. `GET /health` needs no signature.
+Under `/v1`. Breaking changes get a new prefix. Only the CMS worker can reach the engine, and from M4 the server of the portal; the proxy does not expose it. `GET /health` needs no signature.
 
 | Endpoint | Purpose | Success |
 |---|---|---|
@@ -152,7 +152,43 @@ The search takes a JSON body, because a signature does not cover a query string:
 
 A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirmed", "reviewer": "<UUID of the user>"}`, or `rejected`. The answer has the new `counts`. The CMS has checked that this user may decide. It is about exactly these figures. The last decision counts, and all are kept. If the answer gets lost, the CMS sends the same `decision_id` again, and the engine changes nothing the second time. It also holds when the same file is read again and the figure has the same reading, quote and position there. Otherwise a person decides anew.
 
-### Errors
+## Portal to engine
+
+`POST /v1/search`, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open the search. The portal calls it from its server; a browser never sees the key.
+
+```json
+{ "q": "forest cover", "countries": ["IE"], "years": [2022, 2023], "sort": "relevance", "offset": 0, "limit": 20 }
+```
+
+- All fields are optional. Without `q` it lists all documents, the newest first.
+- All words of `q` must be in one passage, or in the title, the countries and the headings above it. Quotation marks search for a phrase. Nothing else is special.
+- Filters: `bundles`, `domains`, `countries`, `indicators`, `languages`, `years`. Within one, any value is enough; different filters must all match.
+- `sort` is `relevance` or `newest`. `limit` is at most 50, `offset` at most 9,900.
+
+```json
+{
+  "total": 1,
+  "items": [{
+    "document_uuid": "7f1c...", "title": "...", "bundle": "research_report", "domain": "environment",
+    "countries": ["IE"], "indicators": ["environment.forest_cover"], "language": "en", "licence": "CC-BY-4.0",
+    "publication_date": "2023-06-01", "source_url": "https://...", "is_doubtful": false, "is_cut": false,
+    "passages": [{
+      "page": 9, "row_start": null, "row_end": null, "block_start": null, "block_end": null, "headings": [],
+      "text": [{ "text": "the ", "is_match": false }, { "text": "forest", "is_match": true }]
+    }]
+  }],
+  "facets": { "countries": [{ "key": "IE", "name": "Ireland", "count": 1 }], "years": [{ "key": 2023, "name": null, "count": 1 }] }
+}
+```
+
+- **Only public documents**, also in `total` and `facets`. [ADR 8](adr/0008-roles-and-search.md) says who will see more after signing in.
+- `passages` has up to three. `text` is what the document says, in parts. It is not HTML and must be escaped. In a table, ` | ` stands between the cells.
+- A facet counts what the other filters leave, so it still offers the values that were not chosen. It has the 300 most frequent ones at most, and does not say if there are more.
+- `indicators` names those with a figure that is `accepted` or `confirmed`.
+- `is_doubtful`: the text may be wrong, and nobody has checked it. `is_cut`: only the beginning of the document is searched. That is so after 9,000 passages of up to 4,000 characters, or after five million characters, counting the title, countries and headings once for each passage.
+- `503` with `search_unavailable`: there is no index, it is being built for the first time, or it is too far behind.
+
+## Errors
 
 RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` and `correlation_id`. The CMS retries `408`, `429`, `5xx` and network errors with exponential backoff and jitter. It does not retry other `4xx`, neither when sending nor when polling, except that a `404` while polling makes it send the document again.
 
@@ -162,4 +198,4 @@ RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` an
 
 ## Draft for M4 and M5: web to engine
 
-`GET /v1/search`, `GET /v1/observations`, `GET /v1/indicators`, `GET /v1/domains/{key}/dashboard`, `POST /v1/answers`. Every observation and every answer includes `sources[]` with document UUID, version, and page or section.
+`GET /v1/observations`, `GET /v1/indicators`, `GET /v1/domains/{key}/dashboard`, `POST /v1/answers`. Every observation and every answer includes `sources[]` with document UUID, version, and page or section.

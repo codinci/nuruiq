@@ -34,7 +34,7 @@ A first installation took 3 min 20 s on the busy development machine.
 
 ## Document processing
 
-Compose starts it when `COMPOSE_PROFILES=engine`, the default in `.env.example`. Without it, published documents wait in the outbox and are sent once it runs.
+Compose starts it when `COMPOSE_PROFILES` in `.env` has `engine`, and the search when it has `search`; `.env.example` has both. Without it, published documents wait in the outbox and are sent once it runs.
 
 An installation from before M2 needs new variables and the new module:
 
@@ -74,6 +74,16 @@ docker compose up -d --build                     # updates the CMS, then starts 
 - Close the gaps marked "before production" in the [threat model](threat-model.md#accepted-for-now).
 
 ## Backup
+
+The search index needs no backup. **When you restore PostgreSQL, delete the index before you start the engine.** It knows a later state, and could show what the restored one restricts. The engine then builds a new one, and searches get `503` until it is complete:
+
+```sh
+docker compose stop engine-api engine-worker
+docker compose rm --stop --force opensearch
+docker volume rm nuruiq_search-data
+# restore PostgreSQL
+docker compose up -d
+```
 
 Back up PostgreSQL too. The engine files can be sent again by the CMS. Redis needs no backup.
 

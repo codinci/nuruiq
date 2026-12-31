@@ -19,7 +19,7 @@ flowchart LR
     redis[(Redis)]
     worker[Celery workers]
     pg[(PostgreSQL)]
-    os[(OpenSearch<br/>M4)]
+    os[(OpenSearch)]
     llm[Ollama<br/>M5]
   end
   sender[CMS worker]
@@ -36,8 +36,8 @@ flowchart LR
   api --> redis --> worker
   api --> pg
   worker --> pg
-  worker -.-> os
-  api -.-> os
+  worker --> os
+  api --> os
   worker -.-> llm
   api -.-> llm
 ```
@@ -72,7 +72,7 @@ sequenceDiagram
   A-->>Q: 202 and job id
   A->>W: Task
   W->>W: Extract text; from M3 also find and validate indicators
-  W->>W: Store the text; from M4 also index it
+  W->>W: Store the text, then index it
   Q->>A: Poll status
   A-->>Q: completed, needs_review or failed
 ```
@@ -93,7 +93,7 @@ The CMS keeps only labels, keyed the same way (`environment.forest_cover`), so e
 
 Every document is `public` or `restricted`, and restricted is the default. Drupal decides. Each engine record carries the level of its document, and the engine filters **inside** the database, search and vector queries. Filtering results afterwards would still leak counts, facets and passages to a language model.
 
-A request without a scope gets public documents only. The portal will use only that until portal sign-in is designed. That decision is due in M4; OAuth 2 issued by Drupal is the likely choice.
+A request without a scope gets public documents only, and today that is all there is. People will sign in to the portal with their CMS account, and see what their role allows there ([ADR 8](adr/0008-roles-and-search.md)). OAuth 2 issued by Drupal is the likely way; it is designed later in M4.
 
 ## Failure behaviour
 
@@ -103,6 +103,6 @@ A request without a scope gets public documents only. The portal will use only t
 | Redis lost | Documents are still accepted. Jobs are in PostgreSQL and are announced again within minutes |
 | PostgreSQL lost | The engine refuses everything, also because it could not detect replays; the CMS tries again |
 | Worker killed | Its lease expires and the job is announced again |
-| OpenSearch lost | Search is unavailable; rebuild from PostgreSQL |
+| OpenSearch lost | Search is unavailable. Once it is back, the worker builds a new index from PostgreSQL within minutes |
 | Model unavailable | Deterministic extraction continues; AI answers report that they are unavailable |
 | CMS down | Already processed public data stays searchable |

@@ -9,7 +9,7 @@
 | PostgreSQL | Engine | Jobs, extracted text, observations, reviews, lineage | Restore; text and unreviewed observations can be recomputed, human reviews cannot |
 | Engine files | Engine | Working copies, named by SHA-256 | Publish again, or schedule a retry in the CMS |
 | Redis | Engine | Task queue | Nothing to do: the engine announces unfinished jobs again |
-| OpenSearch (M4) | Engine | Projection of PostgreSQL | Rebuild |
+| OpenSearch | Engine | Projection of PostgreSQL | Nothing to do: the engine builds it anew |
 
 Only the owner connects to a store. The networks enforce that: neither database network has a route out, and only the owner joins it.
 
@@ -102,6 +102,7 @@ erDiagram
 
 - **Conflicts are data.** Nothing is unique across indicator, place and period. Two reports that disagree give two rows. Reading a file again replaces the figures of that version, so a repeated task leaves no doubles.
 - **Decisions of people outlive a new reading.** `observation_review` is only added to. It belongs to a document, the hash of a file and the fingerprint of a figure: its value, unit, period, place, original text, quote and position. If a newer engine reads the same, the decision holds. If it reads something else, a person looks again. Withdrawing the document deletes them too.
+- **The search index follows a list.** `search_change` has a row for each change that the index does not have yet, written in the same transaction as the change.
 - **`numeric`, not floating point**, with the original text beside the normalised value.
 - **Absence is absence.** `value` is `NOT NULL`; if nothing was found there is no row.
 - **Indexes:** B-tree on what a figure is about and its value, only for current figures that nobody rejected, for conflicts; unique `(document_id, revision_id)`, and a partial index on unfinished jobs for the sweeper.

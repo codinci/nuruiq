@@ -154,7 +154,7 @@ A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirme
 
 ## Portal to engine
 
-Two questions, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open them. The portal calls it from its server; a browser never sees the key. The answers hold **only public documents**, also in every count. [ADR 8](adr/0008-roles-and-search.md) says who will see more after signing in.
+Three questions, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open them. The portal calls them from its server; a browser never sees the key. The answers hold **only public documents**, also in every count. [ADR 8](adr/0008-roles-and-search.md) says who will see more after signing in.
 
 ### Search
 
@@ -200,6 +200,7 @@ Two questions, signed [in the same way](#request-signing) with a key of the port
 ```
 
 - All fields are optional. `document_uuid` asks for one document, in its order. Otherwise the order is measure, place, then the newest period first.
+- `"newest": true` leaves, for each measure and place, only the figures of the newest period that has begun. The newest is the one that starts last, so 2023 comes before 1990 to 2024. If they disagree, all of them are there. Figures without a period or a known place are left out. The other filters apply first.
 - The years find every figure whose period touches them, and none without a period. `limit` is at most 5,000, `offset` at most 10,000.
 
 ```json
@@ -227,6 +228,19 @@ Two questions, signed [in the same way](#request-signing) with a key of the port
 - It reads the database and not the index, so a change counts as soon as the engine knows it.
 - `503` with `figures_unavailable`: the answer took more than five seconds. Without the database it is `unavailable`, as for every signed request.
 
+### Domains
+
+`GET /v1/domains` tells what the [domain packs](domain-packs.md) say about a dashboard: which measures, in which order.
+
+```json
+{
+  "domains": [{
+    "key": "environment", "name": "Environment",
+    "dashboard": [{ "key": "environment.forest_cover.share", "indicator": "Forest cover", "measure": "Forest as a share of the land area", "unit": "%" }]
+  }]
+}
+```
+
 ## Errors
 
 RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` and `correlation_id`. The CMS retries `408`, `429`, `5xx` and network errors with exponential backoff and jitter. It does not retry other `4xx`, neither when sending nor when polling, except that a `404` while polling makes it send the document again.
@@ -235,6 +249,6 @@ RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` an
 
 `document.registered`, `document.extracted`, `observations.extracted`, `document.indexed`, `document.removed`, `job.failed`. Each has `event_id`, `occurred_at`, `document_uuid`, `document_version_id`, `correlation_id` and `schema_version`. They are Celery task messages, private to the engine. They carry identifiers, not content.
 
-## Draft for M4 and M5: web to engine
+## Draft for M5: web to engine
 
-`GET /v1/domains/{key}/dashboard`, `POST /v1/answers`. Every answer includes `sources[]` with document UUID, version, and page or section.
+`POST /v1/answers`. Every answer includes `sources[]` with document UUID, version, and page or section.

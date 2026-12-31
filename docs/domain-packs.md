@@ -54,7 +54,7 @@ not = ["planted", "deforestation"]
 dashboard = ["forest_cover.share", "carbon_emissions.greenhouse_gases"]
 ```
 
-The measures that the portal shows on its overview, in this order. It stands above the units, with `name`. Choose those that reports state for whole countries, because it compares countries. Without it, the domain has no dashboard.
+The measures that the portal shows on its overview, in this order, 50 at most. It stands above the units, with `name`. Choose those that reports state for whole countries, because it compares countries. Without it, the domain has no dashboard.
 
 ## Versions
 

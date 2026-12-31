@@ -740,10 +740,14 @@ A separate reviewer found three things that had to change: a file address such a
 
 | Check | Result |
 |---|---|
-| Engine: Ruff, mypy strict, migrations, pytest | 1,170 tests pass |
+| Engine: Ruff, mypy strict, migrations, pytest | 1,171 tests pass |
 | Portal: ESLint, tsc, Vitest | 57 tests pass |
 | Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 38 tests pass |
 | Newest 5,000 figures of seven measures out of 300,000 | 4.1 s; the limit is 5 s |
+
+### Review
+
+A separate reviewer found that two very large values that differ only in the last digit became one, and that a measure could be called empty although its figures had only not been loaded. Smaller: two ways of ordering periods, a retry that forgot the domain, and no limit for the measures of a pack. All are fixed and tested.
 
 ### Found with real reports
 

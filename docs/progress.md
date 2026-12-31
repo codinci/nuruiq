@@ -814,12 +814,18 @@ The chart of Ireland has the eleven years of Table 1 in its report, from 1918 to
 | Check | Result |
 |---|---|
 | Engine: Ruff, mypy strict, migrations, pytest | 1,203 tests pass |
-| CMS: phpcs, PHPStan, PHPUnit, composer audit | 154 tests pass, no advisories |
+| CMS: phpcs, PHPStan, PHPUnit, composer audit | 155 tests pass, no advisories |
 | Portal: ESLint, tsc, Vitest | 69 tests pass |
 | Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 58 tests pass |
 | Smoke test on a stack installed from empty volumes, where four roles sign in through Drupal | 141 of 141 pass |
 
-**Not run:** load tests, a screen reader used by a person, other browsers than Chromium, HTTPS.
+**Not run:** load tests, a screen reader used by a person, other browsers than Chromium, HTTPS, an update of an older installation with documents.
+
+### Review
+
+A separate reviewer found three things that had to change. The update could cancel that a document is read again. The README left out a step of the update. And the first fix needed a file in the CMS that the engine already had. Four smaller ones: empty secrets without a warning, smoke checks that a broken page would have passed (twice), and no word on files that need the session of the CMS. All are fixed; the last three of these fixes were not reviewed again.
+
+**The reviewer did not check who may read what, nor the sign-in itself,** and said so both times. Only the author has read that part against the specification, and the tests above cover it. Somebody else should look at it before a deployment.
 
 ### Known limitations
 

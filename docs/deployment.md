@@ -10,8 +10,8 @@ Development machine on 2026-12-28: 16 GB RAM (about 1 GB free), 12 threads, GTX 
 |---|---|---|
 | CMS stack, idle | 0.32 GB (limits total 0.96 GB) | Measured |
 | Engine profile, idle: PostgreSQL, Redis, API, engine worker, CMS worker | 0.30 GB (limits total 1.3 GB) | Measured |
-| OpenSearch, 512 MB heap | about 1.2 GB | Estimate |
-| Portal in development mode | about 0.8 GB | Estimate |
+| OpenSearch, 512 MB heap | 1.0 GB (limit 1.25 GB) | Measured, with 34 reports |
+| Portal, production image | 0.05 GB (limit 0.26 GB) | Measured |
 | Prometheus, Grafana, tracing | about 0.7 GB | Estimate |
 | Ollama, 3 to 4 billion parameters, 4-bit | about 3 GB of GPU memory | Estimate; runs on the host |
 
@@ -34,7 +34,7 @@ A first installation took 3 min 20 s on the busy development machine.
 
 ## Document processing
 
-Compose starts it when `COMPOSE_PROFILES` in `.env` has `engine`, and the search when it has `search`; `.env.example` has both. Without it, published documents wait in the outbox and are sent once it runs.
+Compose starts it when `COMPOSE_PROFILES` in `.env` has `engine`, and the search when it has `search`; `.env.example` has both, and `web` for the portal at <http://localhost:8091>. Without it, published documents wait in the outbox and are sent once it runs.
 
 An installation from before M2 needs new variables and the new module:
 
@@ -67,6 +67,7 @@ docker compose up -d --build                     # updates the CMS, then starts 
 
 - Set `CMS_BUILD_TARGET=prod`, `APP_ENV=prod`, `CMS_CONFIG_IMPORT=true` and the real host in `DRUPAL_TRUSTED_HOSTS`.
 - Remove the bind mounts of `config/sync`, `modules/custom` and `scripts` in `compose.yaml`; the production image contains them.
+- Give the portal its own host name, and set `CMS_PUBLIC_URL` to the public address of the CMS: links to files lead there.
 - Terminate TLS at the proxy and forward the original scheme.
 - Supply secrets as files, through `DB_PASSWORD_FILE`, `DRUPAL_HASH_SALT_FILE`, `DRUPAL_ADMIN_PASSWORD_FILE` and `INGESTION_SECRET_FILE`. The engine reads plain variables only.
 - Run cron from a scheduler and remove `automated_cron`, which runs during page requests.

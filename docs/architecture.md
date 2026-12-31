@@ -9,7 +9,7 @@ flowchart LR
   subgraph edge[Edge network]
     proxy[Nginx]
     cms[Drupal CMS]
-    web[Next.js portal<br/>M4]
+    web[Next.js portal]
   end
   subgraph cmsdata[CMS data network, no internet]
     maria[(MariaDB)]
@@ -27,9 +27,10 @@ flowchart LR
   proxy --> cms
   cms --> maria
   cms --> files
-  proxy -.-> web
-  web -. JSON:API .-> cms
-  web -. search, indicators, answers .-> api
+  proxy --> web
+  web -- JSON:API --> cms
+  web -- signed search --> api
+  web -. figures, answers .-> api
   sender --> maria
   sender --> files
   sender -- signed push, status poll --> api

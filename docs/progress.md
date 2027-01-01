@@ -785,8 +785,8 @@ A separate reviewer found that two very large values that differ only in the las
 | Smoke test on GitHub, from empty volumes, after them; one check asks what two asked before | 119 of 119 pass |
 
 ### Review
- The last two wording fixes were not reviewed again.
-A separate reviewer found four things that had to change: figures that were only not loaded were called missing, equal values such as 5 and 5.0 got different colours, an axis could have the wrong one of two very large values, and a year from October to September was drawn outside its chart. Three smaller ones: figures for many years or in another unit were not counted, and a smoke check asked twice. All are fixed, those in the portal with tests.
+
+A separate reviewer found four things that had to change: figures that were only not loaded were called missing, equal values such as 5 and 5.0 got different colours, an axis could have the wrong one of two very large values, and a year from October to September was drawn outside its chart. Three smaller ones: figures for many years or in another unit were not counted, and a smoke check asked twice. All are fixed, those in the portal with tests. The last two wording fixes were not reviewed again.
 
 The chart of Ireland has the eleven years of Table 1 in its report, from 1918 to 2022. Its points agree with the quotes that the engine took from that table; the PDF itself was not compared again.
 
@@ -795,3 +795,51 @@ The chart of Ireland has the eleven years of Table 1 in its report, from 1918 to
 - Small states are not on the map. They are named below it and are in the table.
 - Figures for more than a year, such as an average from 1990 to 2020, are not in the charts. The number of them is stated.
 - The steps of the map hold about as many countries each, so their widths differ. The legend shows them.
+
+## M4: signing in and restricted documents, 2026-12-31
+
+![Signed in as a researcher](images/m4-signed-in.png)
+
+[Clip](images/m4-sign-in.mp4), [the same as a visitor](images/m4-visitor.png), [a restricted document](images/m4-restricted-document.png), [signed out](images/m4-signed-out.png), [on a phone](images/m4-signed-in-phone.png). Both restricted reports are published openly in reality; they are restricted here only for the demo.
+
+### What works
+
+- People sign in to the portal with their CMS account. A researcher also finds their own restricted documents; reviewers and editors find all. Everybody else sees no trace of them, not even in a count.
+- This holds for the search, the figures and their export, the overview, the comparison and the document pages. Whatever is restricted says so.
+- Reviewing stays in the CMS, on the tab **Figures** and in the workflow.
+- A role that is taken away counts from the next page on.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations, pytest | 1,203 tests pass |
+| CMS: phpcs, PHPStan, PHPUnit, composer audit | 155 tests pass, no advisories |
+| Portal: ESLint, tsc, Vitest | 69 tests pass |
+| Portal in a browser, light and dark, 1280 and 320 pixels wide, with axe | 58 tests pass |
+| Smoke test on a stack installed from empty volumes, where four roles sign in through Drupal, after the fixes of the review | 142 of 142 pass |
+| The same on GitHub, with the merged engine, CMS and portal | 142 of 142 pass |
+
+**Not run:** load tests, a screen reader used by a person, other browsers than Chromium, HTTPS, an update of an older installation with documents.
+
+### Review
+
+A separate reviewer found three things that had to change. The update could cancel that a document is read again. The README left out a step of the update. And the first fix needed a file in the CMS that the engine already had. Four smaller ones: empty secrets without a warning, smoke checks that a broken page would have passed (twice), and no word on files that need the session of the CMS. All are fixed; the last three of these fixes were not reviewed again.
+
+**The reviewer did not check who may read what, nor the sign-in itself,** and said so both times. Only the author has read that part against the specification, and the tests above cover it. Somebody else should look at it before a deployment.
+
+### Known limitations
+
+- A restricted document cannot be shared with chosen people.
+- Signing out of the portal does not end the session in the CMS. The portal says so.
+- Files are opened from the CMS, with the session there. If it has ended before that of the portal, the page of the document says where to sign in again.
+- After eight hours, people sign in again.
+- `/jsonapi/user/user` in the CMS lists the names of accounts to everybody, as before ([threat model](threat-model.md#accepted-for-now)).
+
+### Verify by hand
+
+1. In the CMS, create a user with the role Researcher. As this user, create a restricted document, and publish it as in [M3](#verify-by-hand-7).
+2. Open <http://localhost:8091> in a private window. The document is not there.
+3. Choose **Sign in** and use the account of the researcher. The document is there, marked **Restricted**.
+4. Do the same as another researcher: it is not there. As a reviewer: it is.
+5. Take the role away from the reviewer in the CMS, and reload the portal. It asks to sign in again.

@@ -20,7 +20,7 @@ Under `/v1`. Breaking changes get a new prefix. Only the CMS worker can reach th
 |---|---|---|
 | `POST /v1/documents` | Register a published revision. Multipart: `metadata` (JSON) and `file` | `202` with `job_id`; `200` with the existing job if already known |
 | `GET /v1/documents/{uuid}/status` | State of the newest revision | `200`; `404` if the engine does not have it |
-| `POST /v1/documents/{uuid}/revisions/{revision_id}/reprocess` | Read the file of the newest revision again, for example with a newer version of the engine. The new text replaces the old one | `202` with the new job; `200` with the present one if it is not finished; `404` with `unknown_document` if the engine lacks this newest revision or its file. The CMS then sends it, and asks again if that started no job |
+| `POST /v1/documents/{uuid}/revisions/{revision_id}/reprocess` | Read the file of the newest revision again, for example with a newer version of the engine. The new text replaces the old one | `202` with the new job; `200` with the present one if it is not finished; `404` with `unknown_document` if the engine lacks this newest revision or its file. The CMS registers the document first if it can read the file, and asks for this if that started no job |
 | `POST /v1/documents/{uuid}/observations/search` | The figures in the newest revision, page by page | `200`; `404` if the engine does not have the document |
 | `POST /v1/documents/{uuid}/observations/review` | Confirm or reject up to 100 figures | `200` with the new `counts`; `409` with `observations_changed` if one of them is gone because the file was read again, and then none is changed; `404` if the document was withdrawn |
 | `DELETE /v1/documents/{uuid}/revisions/{revision_id}` | Withdraw a document: this revision, all before it, and everything derived from them. For unpublishing, archiving, deletion, and a document whose file was taken away | `204`, also when unknown or repeated |
@@ -35,6 +35,7 @@ Changed metadata, including `access_level`, arrives with a new revision.
   "bundle": "research_report",
   "title": "...",
   "access_level": "public",
+  "owner": "5d20...",
   "language": "en",
   "licence": "CC-BY-4.0",
   "publication_date": "2025-06-01",
@@ -47,9 +48,9 @@ Changed metadata, including `access_level`, arrives with a new revision.
 
 The parts must be named `metadata` and `file`. The file may have 50 MiB. Its hash and size must match the metadata, or the answer is `422`. The extension of `file.name` selects the extractor.
 
-An unknown or missing `access_level` is stored as `restricted`. `source_url` is a citation; the engine never requests it.
+An unknown or missing `access_level` is stored as `restricted`. `owner` is the UUID of the account that the document belongs to, or `null`; it decides who else may read a restricted one. `source_url` is a citation; the engine never requests it.
 
-**Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content. The newest `revision_id` with a different file also gets `409`. If the last job of the newest revision failed with `retryable: true`, sending it again starts a new job and returns `202`.
+**Idempotency.** The key is `document_uuid`, `revision_id` and `file.sha256`. A lower `revision_id` than the latest known gets `409`, so a delayed retry cannot replace newer content. The newest `revision_id` with a different file also gets `409`. If the last job of the newest revision failed with `retryable: true`, sending it again starts a new job and returns `202`. Sending a known revision with another `owner` changes only that.
 
 **Removal.** The engine remembers the highest withdrawn revision and answers `409` with `revision_removed` to that one and all before it, even if it never saw the document. So a registration that was delayed cannot bring back what was withdrawn. A newer revision is accepted, and a removal that arrives after it leaves it alone. The CMS repeats a removal until it gets `204`, whatever else the answer is, and before it sends a newer revision.
 
@@ -154,7 +155,15 @@ A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirme
 
 ## Portal to engine
 
-Three questions, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open them. The portal calls them from its server; a browser never sees the key. The answers hold **only public documents**, also in every count. [ADR 8](adr/0008-roles-and-search.md) says who will see more after signing in.
+Three questions, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open them. The portal calls them from its server; a browser never sees the key. The answers hold **only documents that the reader may see**, also in every count. [ADR 8](adr/0008-roles-and-search.md) says who sees what.
+
+### Who asks
+
+Search and figures take an optional field `reader`: a pass that the CMS signed for the person who is signed in. Without it, the answer is that for a visitor: public documents only. The key of the portal alone never opens more.
+
+A pass is `<content>.<signature>`. The content is unpadded base64url of `{"reader": "<UUID of the user>", "restricted": "own" | "all", "expires": <Unix seconds>}`. The signature is the hex HMAC-SHA256 of `nuruiq-reader-1`, a line feed and the content as sent, with a secret that only the CMS and the engine have. Both test against the same `reader_vector.json`.
+
+A wrong or expired pass gets `403` with `invalid_reader`, not an answer with less in it.
 
 ### Search
 
@@ -175,7 +184,7 @@ Three questions, signed [in the same way](#request-signing) with a key of the po
   "items": [{
     "document_uuid": "7f1c...", "title": "...", "bundle": "research_report", "domain": "environment",
     "countries": ["IE"], "indicators": ["environment.forest_cover"], "language": "en", "licence": "CC-BY-4.0",
-    "publication_date": "2023-06-01", "source_url": "https://...", "is_doubtful": false, "is_cut": false,
+    "publication_date": "2023-06-01", "source_url": "https://...", "is_restricted": false, "is_doubtful": false, "is_cut": false,
     "passages": [{
       "page": 9, "row_start": null, "row_end": null, "block_start": null, "block_end": null, "headings": [],
       "text": [{ "text": "the ", "is_match": false }, { "text": "forest", "is_match": true }]
@@ -191,7 +200,7 @@ Three questions, signed [in the same way](#request-signing) with a key of the po
 - `is_doubtful`: the text may be wrong, and nobody has checked it. `is_cut`: only the beginning of the document is searched. That is so after 9,000 passages of up to 4,000 characters, or after five million characters, counting the title, countries and headings once for each passage.
 - `503` with `search_unavailable`: there is no index, it is being built for the first time, or it is too far behind.
 
-### Public figures
+### Figures for readers
 
 `POST /v1/observations/search`
 
@@ -214,7 +223,10 @@ Three questions, signed [in the same way](#request-signing) with a key of the po
     "page": 9, "block": null, "row": null, "is_confirmed": false,
     "conflicts": [{ "id": 97, "document_uuid": "a03e...", "value": "800000", "unit": "ha", "page": 4, "row": null }]
   }],
-  "documents": { "7f1c...": { "title": "...", "bundle": "research_report" }, "a03e...": { "title": "...", "bundle": "dataset" } },
+  "documents": {
+    "7f1c...": { "title": "...", "bundle": "research_report", "is_restricted": false },
+    "a03e...": { "title": "...", "bundle": "dataset", "is_restricted": false }
+  },
   "measures": [{ "key": "environment.forest_cover.area", "indicator": "Forest cover", "measure": "Forest area", "count": 1 }],
   "places": [{ "key": "IE", "name": "Ireland", "count": 1 }]
 }
@@ -222,7 +234,7 @@ Three questions, signed [in the same way](#request-signing) with a key of the po
 
 - The conflicting figure in this example is made up.
 - Only figures that are `accepted` or `confirmed`, in the newest revision. Doubtful ones are not even counted. `is_confirmed` says whether a person looked at it.
-- `conflicts` follows the same rules, so it can be shorter here than in the CMS.
+- `conflicts` names only documents that the reader may see, so it can be shorter here than in the CMS.
 - `documents` names every document in the items and their conflicts.
 - `measures` and `places` count what the other choices leave. Figures without a known place are not in `places`.
 - It reads the database and not the index, so a change counts as soon as the engine knows it.
@@ -240,6 +252,21 @@ Three questions, signed [in the same way](#request-signing) with a key of the po
   }]
 }
 ```
+
+## Portal to CMS
+
+The portal reads documents through JSON:API, for a visitor without credentials and for a person who is signed in with their token. The CMS applies the same rules as on its own pages.
+
+**Signing in** is OAuth 2 with an authorization code and PKCE ([ADR 9](adr/0009-signing-in.md)). The portal is the client `portal`, with a secret.
+
+| Endpoint of the CMS | Who calls it | Notes |
+|---|---|---|
+| `GET /oauth/authorize` | The browser | Scope `portal`; `state` and a `S256` challenge. The CMS asks for the password. It sends the browser back to `/signed-in` of the portal, and to no other address |
+| `POST /oauth/token` | The server of the portal | Returns a token for eight hours, without one for renewal |
+| `GET /portal/reader` | The server of the portal, with `Authorization: Bearer` | `{"name": "...", "restricted": "own", "pass": "..."}`. The pass is valid for two minutes, so the portal asks for each page. `401` or `403`: the token has ended |
+| `POST /portal/sign-out` | The same | `204`; the token is worth nothing afterwards |
+
+The scope only allows reading what that person may read. An editor's token cannot edit, and that of an administrator opens no administration page. The last two endpoints accept a token and not the cookie of the CMS.
 
 ## Errors
 

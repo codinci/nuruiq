@@ -37,12 +37,17 @@ First version, December 2026. Review it at each milestone.
 | Hostile PDF: decompression bomb, endless nesting, damaged structure | Parser written in Python; limits on pages, characters, drawings, time and memory per process; every error of the library becomes a lasting error code; its table of names is emptied for each file, because it would grow for ever | pytest; public test files of pdf.js and pdfplumber; damaged files |
 | Text that only a program sees: under black bars or other opaque shapes, invisible, in the colour of its background, outside the page | Left out, with the warning `hidden_text`. Exceptions are listed in the [progress notes](progress.md#m2-pdf-files-2026-12-29) | pytest; smoke test; comparison with rendered pages, public and random |
 | Conflicts that tell of a restricted document | The engine names them only to the CMS. The CMS stores a UUID and IDs, checks access for each viewer, and shows only what the current revision says | PHPUnit; smoke test |
-| Restricted document found by a search, or told by a count or filter | The access level is a part of the query. A document whose change the index does not have yet is left out. The portal key opens only the search and the public figures | pytest with a real OpenSearch |
-| Restricted document shown by the portal | The portal asks the CMS for each page as a visitor would, and keeps nothing between requests. Restricted and unknown documents get the same answer | Browser tests, smoke test |
+| Restricted document found by a search, or told by a count or filter | The access level is a part of the query. A document whose change the index does not have yet is left out. Without a pass that the CMS signed for a reader, the portal key opens only public documents | pytest with a real OpenSearch |
+| Restricted document shown by the portal | The portal asks the CMS for each page as the visitor or the person who is signed in, and keeps nothing between requests. Pages are sent with `no-store`. Restricted and unknown documents get the same answer | Browser tests, smoke test |
 | Script in a document's text or title runs in the portal | Everything from a document is shown as text; links must be `http` or `https`; the Content Security Policy runs only our own scripts | Vitest, browser tests |
-| Restricted or doubtful figure in the portal, or told by a count or a contradiction | The engine gives the portal only accepted and confirmed figures of public documents, and counts and compares only those. The link to a source asks the CMS first | pytest, smoke test |
+| Restricted or doubtful figure in the portal, or told by a count or a contradiction | The engine gives the portal only accepted and confirmed figures of documents that the reader may see, and counts and compares only those. The link to a source asks the CMS first | pytest, smoke test |
 | Formula in an exported table | A cell that starts like a formula gets an apostrophe before it; plain numbers stay as they are | Vitest |
-| Portal broken into | Its key opens only the search and the figures of public documents. It reaches no database. Its file system is read-only | Smoke test, Compose file |
+| Forged, altered or old pass for a reader | HMAC with a key that the portal does not have; valid for two minutes; refused rather than answered with less | pytest, PHPUnit, smoke test |
+| Stolen token of the portal | It only reads, whatever the role, and ends after eight hours, on signing out, and when the roles of the account change. Scripts cannot read the cookie | PHPUnit, smoke test |
+| Sign-in started or finished by somebody else | `state` and the PKCE verifier stay in the browser that started it; the CMS sends codes only to the fixed address of the portal | Browser tests |
+| Link that leads out of the portal after signing in | Only a path of the portal is accepted, checked after it was normalised | Vitest |
+| A right that was taken away | The portal asks the CMS for each page | Smoke test with a reviewer who loses the role |
+| Portal broken into | Its key opens only the search and the figures of public documents. The attacker could read what people who use it then may read, and change nothing. It reaches no database. Its file system is read-only | Smoke test, Compose file |
 | Portal flooded with searches | The proxy limits requests per address | Configuration, not load-tested |
 | A figure in a report that nobody measured: a plan, a target, a share of something else | Accepted only from a confidence of 0.8, which needs rules that know every word that they see around it. Others need a person, or are dropped below 0.05. The confidence is a ranking, not a probability ([ADR 7](adr/0007-confidence-and-review.md)). It lowers the risk and does not remove it: a rule can misread a word or a scale | pytest; labelled reports |
 | A decision about a figure that is lost, repeated or moved to another figure | Queued in the database, sent with an ID that makes repeats harmless, tied to the exact reading of the figure | PHPUnit, pytest |
@@ -62,6 +67,9 @@ First version, December 2026. Review it at each milestone.
 | Python packages are locked with hashes but not scanned for advisories | A known flaw could go unnoticed | M7, with image scanning |
 | No malware scan | Staff could download an infected file | Before production, see [ADR 5](adr/0005-no-malware-scan.md) |
 | A badly redacted PDF | The original file still holds what is under a black bar, and anybody who may read the document can download it. Recognised text under a scan can also contain it; that ends as `needs_review` | The dashboard warns editors that the file itself still holds that text |
+| The code for signing in is valid as long as the token, a limit of the module | It works once, and only with the verifier and the secret of the portal | Accepted |
+| Signing out of the portal leaves the session in the CMS | The next person at a shared computer could sign in without a password | The portal says so |
+| `/jsonapi/user/user` lists display names and UUIDs of accounts to everybody | Somebody learns the names of staff. The UUID opens nothing, because a pass must be signed | Before production |
 | HTTP only | Fine on localhost, unacceptable elsewhere | Before any deployment |
 | No Content-Security-Policy | Less protection against script injection | M7 |
 | No two-factor sign-in | Stolen staff passwords work | Before production |
@@ -74,6 +82,5 @@ First version, December 2026. Review it at each milestone.
 |---|---|
 | Prompt injection in a document | Document text is data in a delimited block. The model has no tools and no secrets. Output must match a schema, and cited passages must exist. Assume injection will sometimes succeed, and limit what it can achieve |
 | Restricted text leaking through AI answers | Filter by access level inside the retrieval query, before any text reaches the model |
-| Leaks through caches of the portal, once people sign in | Nothing is kept between requests (done). A page made for one person must also not be kept by a proxy or a browser |
 | The CMS and the engine disagree about who may see a document | Removals go before new documents and are never given up (done). A daily reconciliation compares both sides |
 | Figures that a model invents (M5) | As now: every value needs a source span in which that value occurs |

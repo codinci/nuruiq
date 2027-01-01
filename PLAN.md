@@ -8,7 +8,7 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 | M1 Infrastructure and Drupal | Done | M0 |
 | M2 Document ingestion | Done | M1 |
 | M3 Data intelligence | Done | M2 |
-| M4 Search and frontend | In progress | M3 |
+| M4 Search and frontend | Done | M3 |
 | M5 AI and RAG | | M4 |
 | M6 General-purpose platform | | M3, M4 |
 | M7 Production readiness | | all |
@@ -53,8 +53,8 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 - [x] Portal: an overview of the environment that compares countries. The domain pack says what it shows.
 - [x] Portal: map, and comparison over time.
 - [x] Every displayed figure links to its source page. New views must keep to this.
-- [ ] People sign in with their CMS account and see restricted documents as their role allows ([ADR 8](docs/adr/0008-roles-and-search.md)).
-- [ ] Keyboard-only use works, and automated accessibility checks pass, on every page. So far true for search, figures, overview, comparison and document pages.
+- [x] People sign in with their CMS account and see restricted documents as their role allows ([ADR 8](docs/adr/0008-roles-and-search.md)).
+- [x] Keyboard-only use works, and automated accessibility checks pass, on every page.
 
 ## M5 AI and RAG
 

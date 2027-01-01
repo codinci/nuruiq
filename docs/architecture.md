@@ -28,7 +28,7 @@ flowchart LR
   cms --> maria
   cms --> files
   proxy --> web
-  web -- JSON:API --> cms
+  web -- JSON:API, sign-in --> cms
   web -- signed search, figures --> api
   web -. answers .-> api
   sender --> maria
@@ -49,7 +49,7 @@ flowchart LR
 |---|---|---|---|---|
 | Document metadata and original files | **owns** | keeps a working copy | reads | |
 | Editorial status, users, roles | **owns** | | | |
-| Who may see a document | **decides** | enforces on its own data | passes the caller's scope | |
+| Who may see a document | **decides**, and signs who the reader is | enforces on its own data | passes the pass on | |
 | Processing jobs and history | shows the latest status | **owns** | shows | |
 | Extracted text, observations, lineage | | **owns** | reads | |
 | Domain packs: indicators, units, rules | mirrors names as taxonomy terms | **owns** | reads for display | |
@@ -94,7 +94,29 @@ The CMS keeps only labels, keyed the same way (`environment.forest_cover`), so e
 
 Every document is `public` or `restricted`, and restricted is the default. Drupal decides. Each engine record carries the level of its document, and the engine filters **inside** the database, search and vector queries. Filtering results afterwards would still leak counts, facets and passages to a language model.
 
-A request without a scope gets public documents only, and today that is all there is. People will sign in to the portal with their CMS account, and see what their role allows there ([ADR 8](adr/0008-roles-and-search.md)). OAuth 2 issued by Drupal is the likely way; it is designed later in M4.
+People sign in to the portal with their CMS account and see there what their role allows ([ADR 8](adr/0008-roles-and-search.md)). The CMS signs a pass that tells the engine who the reader is. A request without one gets public documents only ([ADR 9](adr/0009-signing-in.md)).
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant P as Portal
+  participant D as CMS
+  participant A as Engine
+  B->>P: Sign in
+  P-->>B: To the CMS, with state and PKCE challenge
+  B->>D: Name and password
+  D-->>B: Back to the portal, with a code
+  B->>P: Code
+  P->>D: Code, verifier, client secret
+  D-->>P: Token
+  P-->>B: Token in a cookie that scripts cannot read
+  Note over B,A: Then for each page
+  B->>P: Search, with the cookie
+  P->>D: Who is this?
+  D-->>P: Name, and a signed pass for two minutes
+  P->>A: Search, with the pass
+  A-->>P: Only what this person may read
+```
 
 ## Failure behaviour
 
@@ -106,4 +128,4 @@ A request without a scope gets public documents only, and today that is all ther
 | Worker killed | Its lease expires and the job is announced again |
 | OpenSearch lost | Search is unavailable. Once it is back, the worker builds a new index from PostgreSQL within minutes |
 | Model unavailable | Deterministic extraction continues; AI answers report that they are unavailable |
-| CMS down | Already processed public data stays searchable |
+| CMS down | Visitors can still search public documents. Nobody can sign in, and people who are signed in are told that their account cannot be checked |

@@ -268,8 +268,8 @@ A wrong or expired pass gets `403` with `invalid_reader`, not an answer with les
 
 - `status` is `answered`; `insufficient`, if the passages do not say it; or `unverified`, if the model wrote something that is not in them. Only the first one has statements.
 - `sources` are all passages that the model read, the best first. `source` is a place in that list.
-- `quote` is the text of the document. `text` is written by the model and can be wrong. Its numbers are in the quote, the title or the headings.
-- It can take more than a minute. `503` with `model_busy`: somebody else's question is being answered; `documents_changed`: a document that was used is not the same any more; `answers_unavailable`: there is no model or no search.
+- `quote` is the text of the document. `text` is written by the model and can be wrong. Its numbers are in the quote, the title or the headings, with the same sign, percent sign and words such as "million". Other units are not compared.
+- The model has 90 seconds. `503` with `model_busy`: somebody else's question is being answered; `documents_changed`: a document that was used is not the same any more; `answers_unavailable`: there is no model or no search.
 
 ### Domains
 

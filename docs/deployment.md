@@ -73,7 +73,7 @@ The profile `ai` is off by default. Turn it on in `.env`, after `sh scripts/init
 
 ```sh
 COMPOSE_PROFILES=engine,search,web,ai
-MODEL_RUNTIME=nvidia    # leave it out without such a graphics card; an answer then takes minutes
+MODEL_RUNTIME=nvidia    # not tried without such a graphics card; the engine waits 90 seconds for an answer
 ```
 
 `docker compose up -d` then downloads 11 GB once. `docker compose logs -f model-download` shows how far it is. Until it is done, the page **Ask** says that there are no answers. After every start the model needs about three minutes more to load; `docker compose ps model` then says `healthy`.

@@ -859,7 +859,7 @@ A separate reviewer found three things that had to change. The update could canc
 
 ### How good it is
 
-40 questions, written and committed before the code, and asked once after its last change:
+40 questions, written and committed before the code, and asked once. "Right" means that the first quote has the expected number. The checks became stricter after the review; they ran again on the same replies, with the same result:
 
 | | |
 |---|---|
@@ -876,13 +876,14 @@ They ask for single facts, in words close to those of the reports, and one devel
 
 | Check | Result |
 |---|---|
-| Engine: Ruff, mypy strict, migrations, pytest | 1,272 tests pass |
-| Portal: ESLint, tsc, Vitest, and in a browser, light and dark, 1280 and 320 pixels wide, with axe | 73 browser tests pass |
-| Smoke test on a stack installed from empty volumes, with a stand-in for the model | 148 of 149. The check that failed could not read its file in Git Bash |
-| The same again on that stack, after correcting the check | 149 of 149 pass |
-| With the real model: download, start, no route out, four questions | Works, after the two defects below |
+| Engine: Ruff, mypy strict, migrations, pytest | 1,324 tests pass |
+| Portal: ESLint, tsc, Vitest, and in a browser, light and dark, 1280 and 320 pixels wide, with axe | 70 unit and 76 browser tests pass |
+| Smoke test on a stack installed from empty volumes, with a stand-in for the model | 147 of 147 pass |
+| The same on that stack with the real model, which skips two checks that need the stand-in | 145 of 145 pass |
 
-**Not run:** the smoke test with the real model, a machine without a graphics card, several readers at once, load tests.
+These are the results after the fixes of the review.
+
+**Not run:** a machine without a graphics card, several readers at once, load tests.
 
 ### Found while testing
 
@@ -890,15 +891,20 @@ They ask for single facts, in words close to those of the reports, and one devel
 - The model server keeps every prompt, in up to 8 GB of memory. It was stopped for that in the middle of the evaluation, and the prompts can have restricted text. That is switched off.
 - The first questions after a start failed, because loading the model took longer than the engine waits. It now loads at the start, and is `healthy` after about three minutes.
 
+### Review
+
+A separate reviewer found four things that had to change. A document that was withdrawn while the model worked could still be quoted to a reviewer. A revision that arrived during the search was not noticed. The check of the numbers accepted 5% for −5%, and 5 million for 5. And it accepted 5% where the report says 5 to 10%. Eight smaller ones: odd replies of the model, one time limit for all tries, the step for an older `.env`, a start that could report success after a failure, a smoke check that passed without an answer, a wrong median, hidden headings, and a short question that vanished. All are fixed, those in the engine and the portal with tests.
+
 ### Security
 
 - A document can contain orders for the model. It cannot do anything but write, and its quotes are looked up. But a document that lies is quoted correctly.
 - The quote is proven, and not that it answers the question. The page says so.
-- The check of who may read what is covered by tests in the engine and by four smoke checks. One of them counts what the model got.
+- The check of who may read what is covered by tests in the engine and by three smoke checks. One of them counts what the model got.
 
 ### Known limitations
 
 - One question at a time. Others are told to come back.
+- Units such as hectares are not compared, and number words only in English. What is ambiguous is refused, so some right answers are lost.
 - Only words are compared, so a question in another language or with other words may find nothing.
 - Figures that the engine has already read, and that people confirmed, are not used.
 

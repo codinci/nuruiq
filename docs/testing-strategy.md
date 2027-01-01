@@ -12,7 +12,7 @@ Small vertical slices, each usable and tested. Configuration and contracts chang
 | Isolated | Do our rules hold? | PHPUnit kernel tests on SQLite, loading the **exported** configuration; pytest with a real PostgreSQL and Redis; Vitest | |
 | Contract | Do two services agree? | One signature vector, tested on both sides; the smoke test sends real documents | Shared examples of metadata |
 | System | Does the assembled product work? | `tests/smoke.sh`: through the proxy, on a stack installed from nothing. Playwright with accessibility checks, on the portal with made-up services | |
-| Quality | Are extraction and answers right? | 245 figures in 34 real reports, labelled by hand; CI fails if the published results are not those of the code | A second reader; retrieval and citation correctness (M5) |
+| Quality | Are extraction and answers right? | 245 figures in 34 real reports, labelled by hand; CI fails if the published results are not those of the code. 62 questions with known answers, put to the real model by hand | A second reader |
 | Load | Does it hold up? | | k6 (M7) |
 
 Kernel tests load `config/sync` rather than fixtures of their own, so a wrong permission in the export fails a test.

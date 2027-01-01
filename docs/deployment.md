@@ -13,7 +13,7 @@ Development machine on 2026-12-28: 16 GB RAM (about 1 GB free), 12 threads, GTX 
 | OpenSearch, 512 MB heap | 1.0 GB (limit 1.25 GB) | Measured, with 34 reports |
 | Portal, production image | 0.05 GB (limit 0.26 GB) | Measured |
 | Prometheus, Grafana, tracing | about 0.7 GB | Estimate |
-| Ollama, 3 to 4 billion parameters, 4-bit | about 3 GB of GPU memory | Estimate; runs on the host |
+| Language model, 3.7 billion parameters, 4-bit | 1.6 GB (limit 3 GB), and 2.7 GB of the graphics card | Measured |
 
 Each milestone adds its services behind a Compose profile: `engine`, `search`, `web`, `ai`, `monitoring`. The engine should fit beside your other projects. Adding OpenSearch probably means stopping some of them, or giving Docker more memory.
 
@@ -66,6 +66,17 @@ docker compose up -d --build                     # updates the CMS, then starts 
 **Rotate the key** without an interruption: give the engine both, `ENGINE_INGESTION_KEYS=cms:OLD,cms2:NEW`; switch the CMS worker to `cms2`; then remove the old one. The Compose file has a single key, so locally just change it and restart.
 
 `ENGINE_READER_KEYS` works the same way for `READER_SECRET`, with which the CMS signs who a reader is. After a change of `PORTAL_OAUTH_SECRET`, restart the CMS and the portal; everybody has to sign in again. So does deleting `private.key` and `public.key` in the volume `cms-keys`: `cms-init` makes new ones.
+
+## Answers to questions
+
+The profile `ai` is off by default. Turn it on in `.env`, after `sh scripts/init-env.sh` if the file is from before M5:
+
+```sh
+COMPOSE_PROFILES=engine,search,web,ai
+MODEL_RUNTIME=nvidia    # leave it out without such a graphics card; an answer then takes minutes
+```
+
+`docker compose up -d` then downloads 11 GB once. `docker compose logs -f model-download` shows how far it is. Until it is done, the page **Ask** says that there are no answers. After every start the model needs about three minutes more to load; `docker compose ps model` then says `healthy`.
 
 ## Before a production deployment
 

@@ -155,11 +155,11 @@ A decision is `{"decision_id": "<new UUID>", "ids": [812], "decision": "confirme
 
 ## Portal to engine
 
-Three questions, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open them. The portal calls them from its server; a browser never sees the key. The answers hold **only documents that the reader may see**, also in every count. [ADR 8](adr/0008-roles-and-search.md) says who sees what.
+Four questions, signed [in the same way](#request-signing) with a key of the portal. That key opens nothing else, and the key of the CMS does not open them. The portal calls them from its server; a browser never sees the key. The answers hold **only documents that the reader may see**, also in every count. [ADR 8](adr/0008-roles-and-search.md) says who sees what.
 
 ### Who asks
 
-Search and figures take an optional field `reader`: a pass that the CMS signed for the person who is signed in. Without it, the answer is that for a visitor: public documents only. The key of the portal alone never opens more.
+Search, figures and answers take an optional field `reader`: a pass that the CMS signed for the person who is signed in. Without it, the answer is that for a visitor: public documents only. The key of the portal alone never opens more.
 
 A pass is `<content>.<signature>`. The content is unpadded base64url of `{"reader": "<UUID of the user>", "restricted": "own" | "all", "expires": <Unix seconds>}`. The signature is the hex HMAC-SHA256 of `nuruiq-reader-1`, a line feed and the content as sent, with a secret that only the CMS and the engine have. Both test against the same `reader_vector.json`.
 
@@ -240,6 +240,37 @@ A wrong or expired pass gets `403` with `invalid_reader`, not an answer with les
 - It reads the database and not the index, so a change counts as soon as the engine knows it.
 - `503` with `figures_unavailable`: the answer took more than five seconds. Without the database it is `unavailable`, as for every signed request.
 
+### Answers
+
+`POST /v1/answers` asks a language model about the passages that fit a question best ([ADR 10](adr/0010-answers.md)).
+
+```json
+{ "question": "What was the forest area of Ireland in 2022?" }
+```
+
+- `question` has 3 to 300 characters. `reader` is [as above](#who-asks).
+
+```json
+{
+  "status": "answered",
+  "statements": [{
+    "text": "The forest area of Ireland was 808,848 hectares in 2022.",
+    "quote": "In 2022, the 4th National Forest Inventory (NFI) estimated the area of forest to be 808,848 hectares or 11.6% of the land area, excluding inland water bodies.",
+    "source": 0
+  }],
+  "sources": [{
+    "document_uuid": "7f1c...", "title": "...", "bundle": "research_report", "is_restricted": false, "is_doubtful": false,
+    "page": 8, "row_start": null, "row_end": null, "block_start": null, "block_end": null, "headings": []
+  }],
+  "model": "granite4.2:3b"
+}
+```
+
+- `status` is `answered`; `insufficient`, if the passages do not say it; or `unverified`, if the model wrote something that is not in them. Only the first one has statements.
+- `sources` are all passages that the model read, the best first. `source` is a place in that list.
+- `quote` is the text of the document. `text` is written by the model and can be wrong. Its numbers are in the quote, the title or the headings.
+- It can take more than a minute. `503` with `model_busy`: somebody else's question is being answered; `documents_changed`: a document that was used is not the same any more; `answers_unavailable`: there is no model or no search.
+
 ### Domains
 
 `GET /v1/domains` tells what the [domain packs](domain-packs.md) say about a dashboard: which measures, in which order.
@@ -275,7 +306,3 @@ RFC 9457 `application/problem+json`, with `type`, `title`, `status`, `detail` an
 ## Draft: events inside the engine
 
 `document.registered`, `document.extracted`, `observations.extracted`, `document.indexed`, `document.removed`, `job.failed`. Each has `event_id`, `occurred_at`, `document_uuid`, `document_version_id`, `correlation_id` and `schema_version`. They are Celery task messages, private to the engine. They carry identifiers, not content.
-
-## Draft for M5: web to engine
-
-`POST /v1/answers`. Every answer includes `sources[]` with document UUID, version, and page or section.

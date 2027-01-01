@@ -9,7 +9,7 @@ A milestone is done when its criteria are demonstrated, with real output recorde
 | M2 Document ingestion | Done | M1 |
 | M3 Data intelligence | Done | M2 |
 | M4 Search and frontend | Done | M3 |
-| M5 AI and RAG | | M4 |
+| M5 AI and RAG | In progress | M4 |
 | M6 General-purpose platform | | M3, M4 |
 | M7 Production readiness | | all |
 
@@ -58,11 +58,12 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 
 ## M5 AI and RAG
 
-- Runs with a local model; no paid service is needed.
-- Every model response is validated against a schema. An invalid response is a failure, not a guess.
-- An answer cites retrieved passages, or says that the evidence is insufficient.
-- A restricted passage never enters the context of someone who may not read it, proven by tests.
-- An evaluation set reports retrieval recall, citation correctness, latency and tokens.
+- [x] Runs with a local model; no paid service is needed.
+- [x] Every model response is validated against a schema. An invalid response is a failure, not a guess.
+- [x] An answer cites retrieved passages, or says that the evidence is insufficient.
+- [x] A restricted passage never enters the context of someone who may not read it, proven by tests.
+- [x] An evaluation set reports retrieval recall, citation correctness, latency and tokens ([results](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/answers/README.md)).
+- [ ] A local model is tried on the figures that the finder misses, with the same labelled sets.
 
 ## M6 General-purpose platform
 
@@ -79,7 +80,7 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 | Risk | Response |
 |---|---|
 | 16 GB development machine shared with other projects | Compose profiles; never require the whole stack. See [resources](docs/deployment.md#resources) |
-| 4 GB GPU limits local models | Deterministic extraction first; small quantised model; provider abstraction |
+| 4 GB GPU limits local models | Deterministic extraction first; small quantised model |
 | The finder misses most figures in new reports | People check what it finds, and results are published. M5 tries a local model on the same labelled sets |
 | Scope is large for one developer | Vertical slices; each milestone is usable on its own |
 | Drush 15 and core's `dr` are weeks old | Pinned by the lock file; few commands used, all covered by the clean install |

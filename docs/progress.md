@@ -843,3 +843,68 @@ A separate reviewer found three things that had to change. The update could canc
 3. Choose **Sign in** and use the account of the researcher. The document is there, marked **Restricted**.
 4. Do the same as another researcher: it is not there. As a reviewer: it is.
 5. Take the role away from the reviewer in the CMS, and reload the portal. It asks to sign in again.
+
+## M5: answers to questions, 2027-01-02
+
+![An answer with its quote](images/m5-ask.png)
+
+[Clip](images/m5-ask.mp4), [a question that the reports do not answer](images/m5-ask-no-answer.png), [on a phone](images/m5-ask-phone.png)
+
+### What works
+
+- The portal has a page **Ask**. A language model on the same machine answers from the five passages that fit best, or says that they do not tell.
+- Every statement comes with the sentence of the document, its page and a link. The engine looks the sentence up itself, and a number that is not in it stops the answer.
+- The model only gets passages that the reader may see. The engine checks that again after the model has replied.
+- The model has no route to the internet, no tools and no secrets. It is optional.
+
+### How good it is
+
+40 questions, written and committed before the code, and asked once after its last change:
+
+| | |
+|---|---|
+| Answer in a report: right | 24 of 30 |
+| Answer in a report: no answer | 5 of 30 |
+| Answer in a report: **wrong** | 1 of 30 |
+| No report has the answer: refused | 10 of 10 |
+| The page with the answer was among the five passages | 29 of 30 |
+| Time for an answer | 22 s in the middle, 30 s at most |
+
+They ask for single facts, in words close to those of the reports, and one developer wrote them. [Details and limits](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/answers/README.md).
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine: Ruff, mypy strict, migrations, pytest | 1,272 tests pass |
+| Portal: ESLint, tsc, Vitest, and in a browser, light and dark, 1280 and 320 pixels wide, with axe | 73 browser tests pass |
+| Smoke test on a stack installed from empty volumes, with a stand-in for the model | 148 of 149. The check that failed could not read its file in Git Bash |
+| The same again on that stack, after correcting the check | 149 of 149 pass |
+| With the real model: download, start, no route out, four questions | Works, after the two defects below |
+
+**Not run:** the smoke test with the real model, a machine without a graphics card, several readers at once, load tests.
+
+### Found while testing
+
+- With a context of 8,192 tokens the model did not fit into the graphics card, and wrote one to three tokens a second. It has 4,096 now.
+- The model server keeps every prompt, in up to 8 GB of memory. It was stopped for that in the middle of the evaluation, and the prompts can have restricted text. That is switched off.
+- The first questions after a start failed, because loading the model took longer than the engine waits. It now loads at the start, and is `healthy` after about three minutes.
+
+### Security
+
+- A document can contain orders for the model. It cannot do anything but write, and its quotes are looked up. But a document that lies is quoted correctly.
+- The quote is proven, and not that it answers the question. The page says so.
+- The check of who may read what is covered by tests in the engine and by four smoke checks. One of them counts what the model got.
+
+### Known limitations
+
+- One question at a time. Others are told to come back.
+- Only words are compared, so a question in another language or with other words may find nothing.
+- Figures that the engine has already read, and that people confirmed, are not used.
+
+### Verify by hand
+
+1. Turn on the profile `ai` ([how](deployment.md#answers-to-questions)), and wait until `docker compose ps model` says `healthy`.
+2. Publish a public report, open <http://localhost:8091/ask>, and ask for a number that is in it. Follow the link, and compare the page.
+3. Ask for something that is not in it.
+4. Restrict the report and ask again. It is no longer among the passages.

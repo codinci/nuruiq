@@ -1,6 +1,6 @@
 # Architecture
 
-Solid lines exist today. Dotted lines are designed and arrive with the milestone shown.
+All of this exists. The language model is optional.
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
     worker[Celery workers]
     pg[(PostgreSQL)]
     os[(OpenSearch)]
-    llm[Ollama<br/>M5]
+    llm[Ollama]
   end
   sender[CMS worker]
   files[(Private files)]
@@ -29,8 +29,7 @@ flowchart LR
   cms --> files
   proxy --> web
   web -- JSON:API, sign-in --> cms
-  web -- signed search, figures --> api
-  web -. answers .-> api
+  web -- signed search, figures, questions --> api
   sender --> maria
   sender --> files
   sender -- signed push, status poll --> api
@@ -39,8 +38,7 @@ flowchart LR
   worker --> pg
   worker --> os
   api --> os
-  worker -.-> llm
-  api -.-> llm
+  api -- question and passages --> llm
 ```
 
 ## Responsibilities
@@ -118,6 +116,27 @@ sequenceDiagram
   A-->>P: Only what this person may read
 ```
 
+## Answers
+
+```mermaid
+sequenceDiagram
+  participant P as Portal
+  participant A as Engine
+  participant O as OpenSearch
+  participant M as Model
+  participant G as PostgreSQL
+  P->>A: Question, with the pass if somebody is signed in
+  A->>O: Five best passages that this person may read
+  O-->>A: Passages
+  A->>M: Question and passages
+  M-->>A: Statements, each with a copied sentence
+  A->>A: Find each sentence in the passages, compare the numbers
+  A->>G: May this person still read these documents?
+  A-->>P: Statements with quote and page, or no answer
+```
+
+The model has no tools, no secrets and no route out. What it writes is not trusted ([ADR 10](adr/0010-answers.md)).
+
 ## Failure behaviour
 
 | Failure | Effect |
@@ -127,5 +146,5 @@ sequenceDiagram
 | PostgreSQL lost | The engine refuses everything, also because it could not detect replays; the CMS tries again |
 | Worker killed | Its lease expires and the job is announced again |
 | OpenSearch lost | Search is unavailable. Once it is back, the worker builds a new index from PostgreSQL within minutes |
-| Model unavailable | Deterministic extraction continues; AI answers report that they are unavailable |
+| Model off or busy | Only the page **Ask** says so, and leads to the search |
 | CMS down | Visitors can still search public documents. Nobody can sign in, and people who are signed in are told that their account cannot be checked |

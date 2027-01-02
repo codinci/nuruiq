@@ -23,6 +23,7 @@ Readers want to ask a question, and not only search for words. A language model 
 ## Alternatives
 
 - **Show the sentence of the model, if its numbers are in the quote.** We built that first. Three reviews found more and more sentences that passed and said something else, such as 5% for −5%, or 5 million for "5 cases per million". No list of such cases is ever complete.
+- **Take the most similar sentence, if the copy is not exact.** "Approved" and "not approved" are nearly the same words. If a copy could be either of two sentences, there is no answer.
 - **The model names numbered sentences.** It cannot misquote then. But the small models we tried named wrong ones, and answered questions that the reports do not answer.
 - **Only accept an exact copy.** Models repair small mistakes and leave out footnotes, so many right answers were refused.
 - **A vector index.** One more model, more memory, and a third copy of restricted text. Worth it when questions and reports use different words, or languages.

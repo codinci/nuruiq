@@ -876,7 +876,7 @@ They ask for single facts, in words close to those of the reports, and one devel
 
 | Check | Result |
 |---|---|
-| Engine: Ruff, mypy strict, migrations, pytest | 1,347 tests pass |
+| Engine: Ruff, mypy strict, migrations, pytest | 1,559 tests pass |
 | Portal: ESLint, tsc, Vitest, and in a browser, light and dark, 1280 and 320 pixels wide, with axe | 70 unit and 76 browser tests pass |
 | Smoke test on a stack installed from empty volumes, with a stand-in for the model | 147 of 147 pass |
 | The same on that stack with the real model, which skips two checks that need the stand-in | 145 of 145 pass |
@@ -895,7 +895,7 @@ The smoke tests ran after the fixes of the first review. The later ones changed 
 
 A separate reviewer found four things that had to change. A document that was withdrawn while the model worked could still be quoted to a reviewer. A revision that arrived during the search was not noticed. The check of the numbers accepted 5% for −5%, and 5 million for 5. And it accepted 5% where the report says 5 to 10%. Eight smaller ones: odd replies of the model, one time limit for all tries, the step for an older `.env`, a start that could report success after a failure, a smoke check that passed without an answer, a wrong median, hidden headings, and a short question that vanished. All are fixed, those in the engine and the portal with tests.
 
-Two more reviews found further sentences of the model that passed the check of the numbers and said something else. So the page no longer shows what the model writes, but only the sentence of the report. That check is gone. A fourth review found that the engine could take "were not approved" for the copied "were approved", if both are in the report. Now the same sentence comes first, and the order of the words counts. A fifth one added "− 5%" with a space, and "$5" beside "$5 million". A sixth one showed that no order of sentences settles every such pair (`.5` and `5`, MW and mW). So the closest kind of copy counts, and if it could be either of two sentences, there is no answer. All saved replies of the model give the same results with this rule.
+Two more reviews found further sentences of the model that passed the check of the numbers and said something else. So the page no longer shows what the model writes, but only the sentence of the report. That check is gone. A fourth review found that the engine could take "were not approved" for the copied "were approved", if both are in the report. Now the same sentence comes first, and the order of the words counts. A fifth one added "− 5%" with a space, and "$5" beside "$5 million". A sixth one showed that no order of sentences settles every such pair (`.5` and `5`, MW and mW). So the closest kind of copy counts, and if it could be either of two sentences, there is no answer. A seventh one found that a copy with a small first letter was taken for a part of a longer sentence, and that 5¹ was read as 51. Now a part counts only if no other sentence has the same words. All saved replies of Granite give the same results; one right answer of Qwen became no answer, because its copy could be either of two sentences.
 
 ### Security
 

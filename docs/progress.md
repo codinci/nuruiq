@@ -899,6 +899,10 @@ Two more reviews found further sentences of the model that passed the check of t
 
 Known limit: if the report writes `1 200` and the model `1,200`, or the other way round, there is no answer.
 
+### Which model
+
+A smaller model, Qwen 3.5 with 2 billion parameters, got the 40 unseen questions as well. It was right 26 times of 30 in 13.0 s, where Granite was right 24 times in 21.6 s. But it answered 3 of the 10 that no report answers, and Granite none. With the building questions, each misled four times. That does not decide it, so Granite stays ([comparison](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/answers/README.md#why-this-model)).
+
 ### Security
 
 - A document can contain orders for the model. It cannot do anything but choose a sentence, and what it writes is never shown. But a document that lies is quoted correctly.

@@ -21,6 +21,8 @@ Checked on 2026-12-28 against Packagist, PyPI, npm and Docker Hub. Versions for 
 | Redis | 8.6.8 | RSALv2, SSPLv1 or AGPLv3 | Fine as an unmodified service. Valkey (BSD) is a compatible replacement if AGPL is a problem for adopters |
 | OpenSearch | 3.10.1 | Apache-2.0 | Good, but the largest consumer of memory |
 | httpx | 0.29 | BSD-3-Clause | Six requests to OpenSearch. Its own client is Apache-2.0, but brings gRPC and Protocol Buffers along |
+| Ollama | 0.40.26 | MIT | Runs the language model, in a container of its own. The image has 8.7 GB |
+| Granite 4.2, 3.7 billion parameters | `granite4.2:3b` | Apache-2.0 | Answers questions ([why this one](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/answers/README.md#why-this-model)). Any model in Ollama can take its place; check its licence |
 | pytest, Ruff, mypy, uv | see `uv.lock` | MIT, MIT, MIT, MIT or Apache-2.0 | Not in the production image, except uv |
 | PHPUnit, PHPStan, Coder | from `drupal/core-dev` | BSD, MIT, GPL | Development image only |
 | Next.js, React | 16.5.3, 19.3.1 | MIT | The portal. Pages are made on the server |
@@ -38,7 +40,6 @@ Simple OAuth and Consumers are the only contributed Drupal modules.
 | i18n-iso-countries, iso-3166 | 4.4.0 (iso-3166) | MIT | Only their data: the codes and names in the list of places of the engine. No code of them runs. [Sources](https://github.com/codinci/data-intelligence-engine/blob/main/src/nuruiq_engine/reference/SOURCES.md) |
 | python-docx | 1.2.0 | MIT | Not used. It loads the whole document into memory, and leaves out tracked changes and text boxes without saying so. The Python standard library is enough |
 | **PyMuPDF** | 2.3 | **AGPL or commercial** | Avoid: it would put its terms on the whole engine |
-| Ollama | 0.40.26 on the host | MIT | Installed, with no models. Model licences vary; check each |
 | Tailwind | 4.3.5 | MIT | Not used. The portal needs one short stylesheet |
 | TypeScript 7 | 7.1.2 | Apache-2.0 | Not yet. The portal uses 6, which the lint rules support |
 | sharp | | Apache-2.0, with LGPL libvips | Comes with Next.js to resize pictures. Left out of the image, because the portal shows none |

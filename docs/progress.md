@@ -846,20 +846,20 @@ A separate reviewer found three things that had to change. The update could canc
 
 ## M5: answers to questions, 2027-01-02
 
-![An answer with its quote](images/m5-ask.png)
+![An answer in the words of the report](images/m5-ask.png)
 
 [Clip](images/m5-ask.mp4), [a question that the reports do not answer](images/m5-ask-no-answer.png), [on a phone](images/m5-ask-phone.png)
 
 ### What works
 
 - The portal has a page **Ask**. A language model on the same machine answers from the five passages that fit best, or says that they do not tell.
-- Every statement comes with the sentence of the document, its page and a link. The engine looks the sentence up itself, and a number that is not in it stops the answer.
+- An answer is the sentence of the report, with its page and a link. The model only chooses it, and nothing that it writes is shown.
 - The model only gets passages that the reader may see. The engine checks that again after the model has replied.
 - The model has no route to the internet, no tools and no secrets. It is optional.
 
 ### How good it is
 
-40 questions, written and committed before the code, and asked once. "Right" means that the first quote has the expected number. The checks became stricter after the review; they ran again on the same replies, with the same result:
+40 questions, written and committed before the code, and asked once. "Right" means that the first quote has the expected number. What the page shows changed after the reviews; the final code ran again on the same replies, with the same result:
 
 | | |
 |---|---|
@@ -876,12 +876,12 @@ They ask for single facts, in words close to those of the reports, and one devel
 
 | Check | Result |
 |---|---|
-| Engine: Ruff, mypy strict, migrations, pytest | 1,324 tests pass |
+| Engine: Ruff, mypy strict, migrations, pytest | 1,290 tests pass |
 | Portal: ESLint, tsc, Vitest, and in a browser, light and dark, 1280 and 320 pixels wide, with axe | 70 unit and 76 browser tests pass |
 | Smoke test on a stack installed from empty volumes, with a stand-in for the model | 147 of 147 pass |
 | The same on that stack with the real model, which skips two checks that need the stand-in | 145 of 145 pass |
 
-These are the results after the fixes of the review.
+The smoke tests ran after the fixes of the first review. The later ones changed what the engine returns and the page shows, with the same checks.
 
 **Not run:** a machine without a graphics card, several readers at once, load tests.
 
@@ -895,16 +895,18 @@ These are the results after the fixes of the review.
 
 A separate reviewer found four things that had to change. A document that was withdrawn while the model worked could still be quoted to a reviewer. A revision that arrived during the search was not noticed. The check of the numbers accepted 5% for −5%, and 5 million for 5. And it accepted 5% where the report says 5 to 10%. Eight smaller ones: odd replies of the model, one time limit for all tries, the step for an older `.env`, a start that could report success after a failure, a smoke check that passed without an answer, a wrong median, hidden headings, and a short question that vanished. All are fixed, those in the engine and the portal with tests.
 
+Two more reviews found further sentences of the model that passed the check of the numbers and said something else. So the page no longer shows what the model writes, but only the sentence of the report. That check is gone.
+
 ### Security
 
-- A document can contain orders for the model. It cannot do anything but write, and its quotes are looked up. But a document that lies is quoted correctly.
-- The quote is proven, and not that it answers the question. The page says so.
+- A document can contain orders for the model. It cannot do anything but choose a sentence, and what it writes is never shown. But a document that lies is quoted correctly.
+- Nothing proves that the sentence answers the question. The page says so.
 - The check of who may read what is covered by tests in the engine and by three smoke checks. One of them counts what the model got.
 
 ### Known limitations
 
 - One question at a time. Others are told to come back.
-- Units such as hectares are not compared, and number words only in English. What is ambiguous is refused, so some right answers are lost.
+- An answer is in the language of the report. A row of a table can be hard to understand without its page.
 - Only words are compared, so a question in another language or with other words may find nothing.
 - Figures that the engine has already read, and that people confirmed, are not used.
 

@@ -254,7 +254,6 @@ A wrong or expired pass gets `403` with `invalid_reader`, not an answer with les
 {
   "status": "answered",
   "statements": [{
-    "text": "The forest area of Ireland was 808,848 hectares in 2022.",
     "quote": "In 2022, the 4th National Forest Inventory (NFI) estimated the area of forest to be 808,848 hectares or 11.6% of the land area, excluding inland water bodies.",
     "source": 0
   }],
@@ -266,9 +265,9 @@ A wrong or expired pass gets `403` with `invalid_reader`, not an answer with les
 }
 ```
 
-- `status` is `answered`; `insufficient`, if the passages do not say it; or `unverified`, if the model wrote something that is not in them. Only the first one has statements.
+- `status` is `answered`; `insufficient`, if the passages do not say it; or `unverified`, if what the model chose does not fit them. Only the first one has statements.
 - `sources` are all passages that the model read, the best first. `source` is a place in that list.
-- `quote` is the text of the document. `text` is written by the model and can be wrong. Its numbers are in the quote, the title or the headings, with the same sign, percent sign and words such as "million". Other units are not compared.
+- `quote` is the text of the document. A model chose it, and it may not answer the question. Nothing that the model wrote itself is in the answer.
 - The model has 90 seconds. `503` with `model_busy`: somebody else's question is being answered; `documents_changed`: a document that was used is not the same any more; `answers_unavailable`: there is no model or no search.
 
 ### Domains

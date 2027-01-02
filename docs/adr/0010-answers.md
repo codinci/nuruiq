@@ -10,7 +10,7 @@ Readers want to ask a question, and not only search for words. A language model 
 
 **The model reads passages that the reader may see, and nothing else.** They come from the same search index, with the same rule inside the question ([ADR 8](0008-roles-and-search.md)). After the model has replied, the engine checks in PostgreSQL that the reader may still see every document that was used, in the same revision.
 
-**Nothing that the model writes is taken on trust.** For each statement it has to copy the sentence that proves it. The engine looks for that sentence in the passages and shows the one from the document, never the copy. Every number in the statement must be in that sentence, or in the title or headings above it, with the same sign, percent sign and words such as "million". If one statement fails, there is no answer at all.
+**The reader gets the words of the document, and never those of the model.** The model only chooses. It copies the sentence that answers the question, and the engine looks for that sentence in the passages and shows the one that is there. The model also writes its own short answer. Nobody sees it, but if it has a number that the quote, the title and the headings do not have, the model misread something, and there is no answer.
 
 **It may say that it does not know**, and the page then leads to the search.
 
@@ -22,6 +22,7 @@ Readers want to ask a question, and not only search for words. A language model 
 
 ## Alternatives
 
+- **Show the sentence of the model, if its numbers are in the quote.** We built that first. Three reviews found more and more sentences that passed and said something else, such as 5% for −5%, or 5 million for "5 cases per million". No list of such cases is ever complete.
 - **The model names numbered sentences.** It cannot misquote then. But the small models we tried named wrong ones, and answered questions that the reports do not answer.
 - **Only accept an exact copy.** Models repair small mistakes and leave out footnotes, so many right answers were refused.
 - **A vector index.** One more model, more memory, and a third copy of restricted text. Worth it when questions and reports use different words, or languages.
@@ -30,8 +31,8 @@ Readers want to ask a question, and not only search for words. A language model 
 
 ## Consequences
 
-- The check proves that the quote is real and the numbers are in it. It does **not** prove that the quote answers the question, or that the words of the statement are right. The page says so and always shows the quote.
-- Other units, such as hectares, are not compared, and number words only in English. What is ambiguous is refused, so some right answers are lost.
+- Every word and number of an answer is from a document. That does **not** prove that it answers the question. The page says so.
+- The answer is in the language of the report, and a row of a table can be hard to understand alone. The link leads to its page.
 - An answer takes about half a minute on the development machine. It was not tried without a graphics card, and probably takes longer there than the 90 seconds that the engine waits.
 - Figures that the engine has already read are not used for answers yet.
 - It needs about 11 GB of disk and 3 GB of memory, so the profile `ai` is off by default.

@@ -129,13 +129,13 @@ sequenceDiagram
   A->>O: Five best passages that this person may read
   O-->>A: Passages
   A->>M: Question and passages
-  M-->>A: Statements, each with a copied sentence
-  A->>A: Find each sentence in the passages, compare the numbers
+  M-->>A: Copied sentences
+  A->>A: Find each sentence in the passages
   A->>G: May this person still read these documents?
-  A-->>P: Statements with quote and page, or no answer
+  A-->>P: Sentences of the documents with their page, or no answer
 ```
 
-The model has no tools, no secrets and no route out. What it writes is not trusted ([ADR 10](adr/0010-answers.md)).
+The model has no tools, no secrets and no route out. What it writes is never shown ([ADR 10](adr/0010-answers.md)).
 
 ## Failure behaviour
 

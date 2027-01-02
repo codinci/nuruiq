@@ -39,8 +39,8 @@ First version, December 2026. Review it at each milestone.
 | Conflicts that tell of a restricted document | The engine names them only to the CMS. The CMS stores a UUID and IDs, checks access for each viewer, and shows only what the current revision says | PHPUnit; smoke test |
 | Restricted document found by a search, or told by a count or filter | The access level is a part of the query. A document whose change the index does not have yet is left out. Without a pass that the CMS signed for a reader, the portal key opens only public documents | pytest with a real OpenSearch |
 | Restricted text in an answer, or in what a model reads | The access rule is a part of the question to the index. The documents are checked again after the model has replied | Engine tests read each prompt; the smoke test does the same on the whole stack |
-| A document tells the model what to do | The model has no tools, no secrets and no route out. It reads only what the reader may see anyway. Excerpts end with a mark that no document can know. What it writes is shown only with a real quote, and as text | Engine and browser tests |
-| A model invents a figure or a source | The quote is taken from the document, and each number of the answer has to be in it. Otherwise there is no answer | Engine tests, [evaluation](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/answers/README.md) |
+| A document tells the model what to do | The model has no tools, no secrets and no route out. It reads only what the reader may see anyway. Excerpts end with a mark that no document can know. What it writes is never shown | Engine tests |
+| A model invents a figure or a source | The answer is a sentence that the engine took from the document, and nothing else | Engine tests, [evaluation](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/answers/README.md) |
 | Questions keep the model busy | One at a time; six a minute for each address, with a reserve of ten | Engine test |
 | Restricted document shown by the portal | The portal asks the CMS for each page as the visitor or the person who is signed in, and keeps nothing between requests. Pages are sent with `no-store`. Restricted and unknown documents get the same answer | Browser tests, smoke test |
 | Script in a document's text or title runs in the portal | Everything from a document is shown as text; links must be `http` or `https`; the Content Security Policy runs only our own scripts | Vitest, browser tests |
@@ -74,7 +74,7 @@ First version, December 2026. Review it at each milestone.
 | The code for signing in is valid as long as the token, a limit of the module | It works once, and only with the verifier and the secret of the portal | Accepted |
 | Signing out of the portal leaves the session in the CMS | The next person at a shared computer could sign in without a password | The portal says so |
 | `/jsonapi/user/user` lists display names and UUIDs of accounts to everybody | Somebody learns the names of staff. The UUID opens nothing, because a pass must be signed | Before production |
-| A model can misread a real quote, or follow a hidden instruction in the words of its answer | A wrong sentence above a right quote | The page names the model as the author and always shows the quote |
+| A model can choose a sentence that does not answer the question, also because a document tells it to | A right quote that misleads | The page says that a model chose it, and links to the page of the report |
 | HTTP only | Fine on localhost, unacceptable elsewhere | Before any deployment |
 | No Content-Security-Policy | Less protection against script injection | M7 |
 | No two-factor sign-in | Stolen staff passwords work | Before production |

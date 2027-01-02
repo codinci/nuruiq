@@ -63,6 +63,7 @@ The thin path works: a CSV, Word or PDF file from publication to stored text.
 - [x] An answer cites retrieved passages, or says that the evidence is insufficient.
 - [x] A restricted passage never enters the context of someone who may not read it, proven by tests.
 - [x] An evaluation set reports retrieval recall, citation correctness, latency and tokens ([results](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/answers/README.md)).
+- [ ] The smaller model, which now does better on the building questions, is asked the unseen ones too.
 - [ ] A local model is tried on the figures that the finder misses, with the same labelled sets.
 
 ## M6 General-purpose platform

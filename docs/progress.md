@@ -901,7 +901,7 @@ Known limit: if the report writes `1 200` and the model `1,200`, or the other wa
 
 ### Which model
 
-A smaller model, Qwen 3.5 with 2 billion parameters, got the 40 unseen questions as well. It was right 26 times of 30 in 13.0 s, where Granite was right 24 times in 21.6 s. But it answered 3 of the 10 that no report answers, and Granite none. With the building questions, each misled four times. That does not decide it, so Granite stays ([comparison](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/answers/README.md#why-this-model)).
+A smaller model, Qwen 3.5 with 2 billion parameters, got the 40 unseen questions as well. It was right 26 times of 30, and Granite 24 times. The median time for a question was 13.0 s, and 21.6 s for Granite. But it answered 3 of the 10 that no report answers, and Granite none. Over all 62 questions, each misled four times. That does not decide it, so Granite stays ([comparison](https://github.com/codinci/data-intelligence-engine/blob/main/evaluation/answers/README.md#why-this-model)).
 
 ### Security
 
